@@ -6,6 +6,7 @@ import {
   bindStateViewRole,
   clientCommandSchema,
   createUnassignedStateView,
+  interventionProposalPayloadSchema,
   type ClientCommand,
   type ClientMessageType,
   type CommandRejected,
@@ -15,15 +16,23 @@ import {
 import { Deferred, type Client } from '@colyseus/core';
 import {
   createFixedPoint,
+  createSimulation,
   resolveDay,
+  type AcceptedIntervention,
+  type CellId,
   type DomainEvent,
+  type InterventionId,
+  type OrganismGroupId,
   type ResolveDayResult,
+  type SimulationContent,
+  type SimulationInterventionDefinition,
   type SimulationState,
 } from '@terrarium/simulation-core';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
   RoomApplicationService,
+  type AcceptedInterventionMappingInput,
   type RoomApplicationServiceOptions,
 } from './room-application-service.js';
 import { commitProjection } from '../projections/index.js';
@@ -33,6 +42,91 @@ const CONTENT_HASH = 'a'.repeat(64);
 const HELD_SCIENTIFIC_NAME = 'Chironomus secretus';
 const ENVIRONMENTAL_REPORT_TEXT = 'Environmental water pattern is falling.';
 const BIOLOGICAL_REPORT_TEXT = 'Paddy midge guild shows a rising population trend.';
+
+const FIXTURE_SIMULATION_INTERVENTIONS: readonly SimulationInterventionDefinition[] = [
+  {
+    interventionTypeId: 'intervention.environment.irrigate-patch',
+    target: 'CELL',
+    parameters: [],
+    effects: [
+      {
+        kind: 'CHANGE_ENVIRONMENT',
+        variableId: 'environment.study01.water',
+        target: 'SELECTED_HEX',
+        delta: createFixedPoint(100, 'ratio'),
+      },
+    ],
+  },
+  {
+    interventionTypeId: 'intervention.environment.drain-patch',
+    target: 'CELL',
+    parameters: [],
+    effects: [
+      {
+        kind: 'CHANGE_ENVIRONMENT',
+        variableId: 'environment.study01.water',
+        target: 'SELECTED_HEX',
+        delta: createFixedPoint(-100, 'ratio'),
+      },
+    ],
+  },
+  {
+    interventionTypeId: 'intervention.environment.shade-patch',
+    target: 'CELL',
+    parameters: [],
+    effects: [
+      {
+        kind: 'CHANGE_ENVIRONMENT',
+        variableId: 'environment.study01.water',
+        target: 'SELECTED_HEX',
+        delta: createFixedPoint(50, 'ratio'),
+      },
+    ],
+  },
+  {
+    interventionTypeId: 'intervention.environment.no-intervention',
+    target: 'WORLD',
+    parameters: [],
+    effects: [],
+  },
+  {
+    interventionTypeId: 'intervention.biological.relocate-cluster',
+    target: 'ORGANISM_GROUP',
+    parameters: [],
+    effects: [{ kind: 'RELOCATE_GROUP' }],
+  },
+  {
+    interventionTypeId: 'intervention.biological.place-refuge',
+    target: 'CELL',
+    parameters: [],
+    effects: [
+      {
+        kind: 'PLACE_REFUGE',
+        beneficiaryContentIds: ['organism.jp-paddy.chironomid-proxy'],
+        suitabilityBonus: createFixedPoint(700, 'ratio'),
+        durationDays: 2,
+      },
+    ],
+  },
+  {
+    interventionTypeId: 'intervention.biological.temporary-exclosure',
+    target: 'CELL',
+    parameters: [],
+    effects: [
+      {
+        kind: 'PLACE_EXCLOSURE',
+        excludedContentIds: ['organism.jp-paddy.chironomid-proxy'],
+        durationDays: 1,
+      },
+    ],
+  },
+  {
+    interventionTypeId: 'intervention.biological.no-intervention',
+    target: 'WORLD',
+    parameters: [],
+    effects: [],
+  },
+];
 
 function cellsFixture() {
   return Array.from({ length: 49 }, (_, index) => {
@@ -58,6 +152,12 @@ function intervention(
   target: 'WORLD' | 'HEX' | 'ORGANISM_GROUP',
   capacityCost: number,
 ): RuntimeStudyDefinition['interventions'][number] {
+  const simulationDefinition = FIXTURE_SIMULATION_INTERVENTIONS.find(
+    ({ interventionTypeId }) => interventionTypeId === id,
+  );
+  if (simulationDefinition === undefined) {
+    throw new Error(`Missing simulation fixture definition for ${id}.`);
+  }
   return {
     id,
     role,
@@ -65,12 +165,12 @@ function intervention(
     capacityCost,
     parameters: [],
     validationRule: { kind: 'ALWAYS' },
-    modelEffects: [],
+    modelEffects: simulationDefinition.effects,
   };
 }
 
 function contentBundle(): CompiledContentBundle {
-  const simulationContent = {
+  const simulationContent: SimulationContent = {
     schemaVersion: 1 as const,
     engineContractVersion: 1 as const,
     contentHash: CONTENT_HASH,
@@ -108,6 +208,7 @@ function contentBundle(): CompiledContentBundle {
         maximumPopulation: createFixedPoint(10_000, 'population_milli'),
       },
     ],
+    interventions: FIXTURE_SIMULATION_INTERVENTIONS,
   };
   const runtimeStudy: RuntimeStudyDefinition = {
     id: 'study.jp-paddy.living-paddy',
@@ -135,8 +236,12 @@ function contentBundle(): CompiledContentBundle {
     },
     interventions: [
       intervention('intervention.environment.irrigate-patch', 'ENVIRONMENTAL', 'HEX', 1),
+      intervention('intervention.environment.drain-patch', 'ENVIRONMENTAL', 'HEX', 1),
       intervention('intervention.environment.shade-patch', 'ENVIRONMENTAL', 'HEX', 1),
       intervention('intervention.environment.no-intervention', 'ENVIRONMENTAL', 'WORLD', 0),
+      intervention('intervention.biological.relocate-cluster', 'BIOLOGICAL', 'ORGANISM_GROUP', 1),
+      intervention('intervention.biological.place-refuge', 'BIOLOGICAL', 'HEX', 1),
+      intervention('intervention.biological.temporary-exclosure', 'BIOLOGICAL', 'HEX', 2),
       intervention('intervention.biological.no-intervention', 'BIOLOGICAL', 'WORLD', 0),
     ],
     constraints: [],
@@ -314,6 +419,40 @@ function nextCommandId(): string {
   return `00000000-0000-4000-8000-${String(commandSequence).padStart(12, '0')}`;
 }
 
+function mapAcceptedInterventions(
+  inputs: readonly AcceptedInterventionMappingInput[],
+): readonly AcceptedIntervention[] {
+  return inputs.map(({ seatId, proposal }) => {
+    const base = {
+      seatId,
+      interventionId: proposal.interventionId as InterventionId,
+      parameters: [] as const,
+    };
+    switch (proposal.typeId) {
+      case 'intervention.environment.irrigate-patch':
+      case 'intervention.environment.drain-patch':
+      case 'intervention.environment.shade-patch':
+      case 'intervention.biological.place-refuge':
+      case 'intervention.biological.temporary-exclosure':
+        return {
+          ...base,
+          interventionTypeId: proposal.typeId,
+          targetCellId: proposal.targetId as CellId,
+        };
+      case 'intervention.biological.relocate-cluster':
+        return {
+          ...base,
+          interventionTypeId: proposal.typeId,
+          targetGroupId: proposal.targetId as OrganismGroupId,
+          destinationCellId: proposal.parameters.destinationCellId as CellId,
+        };
+      case 'intervention.environment.no-intervention':
+      case 'intervention.biological.no-intervention':
+        return { ...base, interventionTypeId: proposal.typeId };
+    }
+  });
+}
+
 function command(
   type: ClientMessageType,
   expectedRevision: number,
@@ -330,7 +469,7 @@ function createService(options: Partial<RoomApplicationServiceOptions> = {}) {
   return new RoomApplicationService({
     bundle: contentBundle(),
     seed: '0123456789abcdef0123456789abcdef',
-    mapAcceptedInterventions: () => [],
+    mapAcceptedInterventions,
     ...options,
   });
 }
@@ -548,6 +687,85 @@ describe('RoomApplicationService', () => {
     expect(service.projection.participants.get('SEAT_A')?.capacityRemaining).toBe(1);
   });
 
+  it('maps the sealed intervention union to core-accepted interventions', () => {
+    const runtimeStudy = contentBundle().runtime.studies['study.jp-paddy.living-paddy'];
+    if (runtimeStudy === undefined) throw new Error('Missing fixture study.');
+    const definitionFor = (
+      typeId: RuntimeStudyDefinition['interventions'][number]['id'],
+    ): RuntimeStudyDefinition['interventions'][number] => {
+      const definition = runtimeStudy.interventions.find((candidate) => candidate.id === typeId);
+      if (definition === undefined) throw new Error(`Missing fixture intervention ${typeId}.`);
+      return definition;
+    };
+    const inputs: readonly AcceptedInterventionMappingInput[] = [
+      {
+        seatId: 'SEAT_A',
+        proposal: interventionProposalPayloadSchema.parse({
+          interventionId: 'intervention.fixture.hex',
+          typeId: 'intervention.environment.irrigate-patch',
+          targetId: 'cell.study01.c0-r0',
+          parameters: {},
+        }),
+        definition: definitionFor('intervention.environment.irrigate-patch'),
+      },
+      {
+        seatId: 'SEAT_A',
+        proposal: interventionProposalPayloadSchema.parse({
+          interventionId: 'intervention.fixture.world',
+          typeId: 'intervention.environment.no-intervention',
+          targetId: 'world',
+          parameters: {},
+        }),
+        definition: definitionFor('intervention.environment.no-intervention'),
+      },
+      {
+        seatId: 'SEAT_B',
+        proposal: interventionProposalPayloadSchema.parse({
+          interventionId: 'intervention.fixture.relocate',
+          typeId: 'intervention.biological.relocate-cluster',
+          targetId: 'group.study01.chironomid',
+          parameters: { destinationCellId: 'cell.study01.c2-r0' },
+        }),
+        definition: definitionFor('intervention.biological.relocate-cluster'),
+      },
+    ];
+
+    const mapped = mapAcceptedInterventions(inputs);
+    expect(mapped).toEqual([
+      {
+        seatId: 'SEAT_A',
+        interventionId: 'intervention.fixture.hex',
+        interventionTypeId: 'intervention.environment.irrigate-patch',
+        targetCellId: 'cell.study01.c0-r0',
+        parameters: [],
+      },
+      {
+        seatId: 'SEAT_A',
+        interventionId: 'intervention.fixture.world',
+        interventionTypeId: 'intervention.environment.no-intervention',
+        parameters: [],
+      },
+      {
+        seatId: 'SEAT_B',
+        interventionId: 'intervention.fixture.relocate',
+        interventionTypeId: 'intervention.biological.relocate-cluster',
+        targetGroupId: 'group.study01.chironomid',
+        destinationCellId: 'cell.study01.c2-r0',
+        parameters: [],
+      },
+    ]);
+    expect(() =>
+      resolveDay(
+        createSimulation(
+          runtimeStudy.simulationContent,
+          runtimeStudy.initialWorld,
+          '0123456789abcdef0123456789abcdef',
+        ),
+        mapped,
+      ),
+    ).not.toThrow();
+  });
+
   it('serializes concurrent role and advance commands without double resolution', () => {
     const resolve = vi.fn(resolveDay);
     const seatLocked = vi.fn(() => true);
@@ -620,7 +838,7 @@ describe('RoomApplicationService', () => {
       state.study.entityCatalog.get('organism.jp-paddy.chironomid-proxy')?.scientificName,
     ).toBeUndefined();
     expect(state.study.sources.size).toBe(2);
-    expect(state.study.interventionCatalog.size).toBe(4);
+    expect(state.study.interventionCatalog.size).toBe(8);
     expect(state.publicWorld.cells.size).toBe(49);
     expect(state.publicWorld.cells.get('cell.study01.c6-r6')?.coordinate.toJSON()).toEqual({
       column: 6,
@@ -749,7 +967,7 @@ function createTransportRoom(lifecycle: LiveExperimentLifecyclePort): TestTerrar
   const room = new TestTerrariumRoom({
     bundle: contentBundle(),
     lifecycle,
-    mapAcceptedInterventions: () => [],
+    mapAcceptedInterventions,
     createSeed: () => '0123456789abcdef0123456789abcdef',
   });
   room.onCreate({
