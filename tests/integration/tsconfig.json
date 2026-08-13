@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@colyseus/sdk": ["../../apps/web/node_modules/@colyseus/sdk"],
+      "@terrarium/game-content": ["../../packages/game-content/src/index.ts"],
+      "@terrarium/game-protocol/client": ["../../packages/game-protocol/src/client.ts"],
+      "@terrarium/game-protocol": ["../../packages/game-protocol/src/index.ts"]
+    },
+    "resolveJsonModule": true,
+    "types": ["node", "vitest/globals"],
+    "useDefineForClassFields": false
+  },
+  "include": ["**/*.ts"]
+}
