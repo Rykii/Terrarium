@@ -13,6 +13,7 @@ import {
   clientCommandSchema,
   commandRejectedSchema,
   createUnassignedStateView,
+  getStateViewRole,
   type ClientCommand,
   type CommandRejected,
   type ObserverRole,
@@ -181,9 +182,16 @@ export class TerrariumRoom extends Room<TerrariumRoomTypeOptions> {
   onReconnect(client: TerrariumClient): void {
     const data = this.#clientData(client);
     const application = this.#getApplication();
+    const role = application.roleForSeat(data.seatId);
+    if (
+      client.view === undefined ||
+      data.role !== role ||
+      getStateViewRole(client.view, this.state) !== role
+    ) {
+      throw new ServerError(ErrorCode.AUTH_FAILED, 'Reconnection StateView ownership mismatch.');
+    }
     const projection = application.markReconnected(data.seatId, client.sessionId);
     commitProjection(this.state, projection);
-    this.#restoreView(client);
     this.broadcast(SERVER_MESSAGE_TYPES.SESSION_NOTICE, {
       code: 'PEER_RECONNECTED',
       text: 'The observer reconnected to the live experiment.',

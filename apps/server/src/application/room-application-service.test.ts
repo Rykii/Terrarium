@@ -1,4 +1,4 @@
-import { Decoder, Encoder } from '@colyseus/schema';
+import { Decoder, Encoder, type StateView } from '@colyseus/schema';
 import type { CompiledContentBundle, RuntimeStudyDefinition } from '@terrarium/game-content';
 import {
   PROTOCOL_VERSION,
@@ -6,6 +6,7 @@ import {
   bindStateViewRole,
   clientCommandSchema,
   createUnassignedStateView,
+  getStateViewRole,
   interventionProposalPayloadSchema,
   type ClientCommand,
   type ClientMessageType,
@@ -1274,6 +1275,15 @@ class TestTerrariumRoom extends TerrariumRoom {
   override async lock(): Promise<void> {
     this.lockCalled = true;
   }
+
+  dispatch(client: TransportClient, input: ClientCommand): void {
+    const internals = this as unknown as {
+      onMessageEvents: {
+        emit(type: string, client: TransportClient, message: unknown): void;
+      };
+    };
+    internals.onMessageEvents.emit(input.type, client, input.command);
+  }
 }
 
 function transportClient(sessionId: string) {
@@ -1335,7 +1345,169 @@ function authenticateAndJoin(room: TestTerrariumRoom, sessionId: string, seatId:
   return transport;
 }
 
+function dispatchRoomCommand(
+  room: TestTerrariumRoom,
+  client: TransportClient,
+  type: ClientMessageType,
+  payload: unknown,
+): void {
+  room.dispatch(client, command(type, room.state.revision, payload));
+}
+
+function transferredReconnectClient(previousClient: TransportClient): TransportClient {
+  const userData = previousClient.userData;
+  const view = previousClient.view;
+  if (userData === undefined || view === undefined) {
+    throw new Error('The previous client is missing reconnect state.');
+  }
+  const { client } = transportClient(previousClient.sessionId);
+  client.userData = userData;
+  client.view = view;
+  return client;
+}
+
+function decodeViewPatch(
+  encoder: Encoder<TerrariumRoomState>,
+  view: StateView,
+  decoder: Decoder<TerrariumRoomState>,
+): Uint8Array {
+  const iterator = { offset: 0 };
+  encoder.encode(iterator);
+  const bytes = encoder.encodeView(view, iterator.offset, iterator);
+  decoder.decode(bytes);
+  encoder.discardChanges();
+  return bytes;
+}
+
 describe('TerrariumRoom transport lifecycle', () => {
+  it('reuses the transferred role view without duplicating private reports across reconnects', () => {
+    const room = createTransportRoom(lifecyclePort());
+    const { client: environmentalClient } = authenticateAndJoin(room, 'session-a', 'SEAT_A');
+    const { client: biologicalClient } = authenticateAndJoin(room, 'session-b', 'SEAT_B');
+    const initialEnvironmentalView = environmentalClient.view;
+    if (initialEnvironmentalView === undefined) throw new Error('Missing initial client view.');
+    expect(getStateViewRole(initialEnvironmentalView, room.state)).toBeUndefined();
+    const encoder = new Encoder(room.state);
+
+    dispatchRoomCommand(room, environmentalClient, 'session.role.select', {
+      role: 'ENVIRONMENTAL',
+    });
+    dispatchRoomCommand(room, biologicalClient, 'session.role.select', { role: 'BIOLOGICAL' });
+    dispatchRoomCommand(room, environmentalClient, 'session.ready.set', { ready: true });
+    dispatchRoomCommand(room, biologicalClient, 'session.ready.set', { ready: true });
+    dispatchRoomCommand(room, environmentalClient, 'day.advance.setReady', { ready: true });
+    dispatchRoomCommand(room, biologicalClient, 'day.advance.setReady', { ready: true });
+    expect(room.state.phase).toBe('WATCHING');
+
+    const retainedView = environmentalClient.view;
+    const biologicalView = biologicalClient.view;
+    if (retainedView === undefined || biologicalView === undefined) {
+      throw new Error('Missing selected-role StateView.');
+    }
+    expect(getStateViewRole(retainedView, room.state)).toBe('ENVIRONMENTAL');
+    expect(getStateViewRole(biologicalView, room.state)).toBe('BIOLOGICAL');
+
+    const environmentalState = new TerrariumRoomState();
+    const environmentalDecoder = new Decoder(environmentalState);
+    const biologicalState = new TerrariumRoomState();
+    const biologicalDecoder = new Decoder(biologicalState);
+    const initialShared = { offset: 0 };
+    encoder.encodeAll(initialShared);
+    environmentalDecoder.decode(
+      encoder.encodeAllView(retainedView, initialShared.offset, { offset: initialShared.offset }),
+    );
+    biologicalDecoder.decode(
+      encoder.encodeAllView(biologicalView, initialShared.offset, { offset: initialShared.offset }),
+    );
+    encoder.discardChanges();
+    const deliveredViewChanges = { offset: 0 };
+    encoder.encode(deliveredViewChanges);
+    encoder.encodeView(retainedView, deliveredViewChanges.offset, deliveredViewChanges);
+    encoder.encodeView(biologicalView, deliveredViewChanges.offset, deliveredViewChanges);
+    encoder.discardChanges();
+    const privateBeforeReconnect = environmentalState.environmentalPrivate?.toJSON();
+    const serverReportsBeforeDrop = room.state.environmentalPrivate?.readings;
+    const firstServerReportBeforeDrop = serverReportsBeforeDrop?.[0];
+    expect(privateBeforeReconnect?.readings.length).toBeGreaterThan(0);
+    expect(environmentalState.biologicalPrivate).toBeUndefined();
+    expect(biologicalState.biologicalPrivate).toBeDefined();
+    expect(biologicalState.environmentalPrivate).toBeUndefined();
+
+    room.onDrop(environmentalClient);
+    expect(room.state.participants.get('SEAT_A')?.connection).toBe('RECONNECTING');
+    expect(room.state.revision).toBe(environmentalState.revision + 1);
+    expect(room.state.environmentalPrivate?.readings[0]).not.toBe(firstServerReportBeforeDrop);
+    expect(room.state.environmentalPrivate?.toJSON()).toEqual(privateBeforeReconnect);
+    const peerDropPatch = { offset: 0 };
+    encoder.encode(peerDropPatch);
+    encoder.encodeView(biologicalView, peerDropPatch.offset, peerDropPatch);
+    encoder.discardChanges();
+
+    const firstReplacement = transferredReconnectClient(environmentalClient);
+    expect(firstReplacement).not.toBe(environmentalClient);
+    expect(firstReplacement.sessionId).toBe(environmentalClient.sessionId);
+    room.onReconnect(firstReplacement);
+    const firstReplacementView = firstReplacement.view;
+    if (firstReplacementView === undefined) throw new Error('Missing transferred StateView.');
+    expect(firstReplacement.userData).toEqual({ seatId: 'SEAT_A', role: 'ENVIRONMENTAL' });
+    expect(room.state.participants.get('SEAT_A')?.connection).toBe('CONNECTED');
+    const reconnectShared = { offset: 0 };
+    environmentalDecoder.decode(encoder.encode(reconnectShared));
+    encoder.discardChanges();
+    decodeViewPatch(encoder, firstReplacementView, environmentalDecoder);
+    expect(environmentalState.environmentalPrivate?.toJSON()).toEqual(privateBeforeReconnect);
+    expect(environmentalState.biologicalPrivate).toBeUndefined();
+    expect(environmentalState.revision).toBe(room.state.revision);
+    expect(firstReplacementView).toBe(retainedView);
+
+    dispatchRoomCommand(room, firstReplacement, 'watch.complete', {
+      playbackId: room.state.playback.playbackId,
+    });
+    dispatchRoomCommand(room, biologicalClient, 'watch.complete', {
+      playbackId: room.state.playback.playbackId,
+    });
+    dispatchRoomCommand(room, firstReplacement, 'reflection.continue.setReady', { ready: true });
+    dispatchRoomCommand(room, biologicalClient, 'reflection.continue.setReady', { ready: true });
+    dispatchRoomCommand(room, firstReplacement, 'day.advance.setReady', { ready: true });
+    dispatchRoomCommand(room, biologicalClient, 'day.advance.setReady', { ready: true });
+    expect(room.state.phase).toBe('WATCHING');
+    decodeViewPatch(encoder, firstReplacementView, environmentalDecoder);
+    const privateAfterAuthorityChange = environmentalState.environmentalPrivate?.toJSON();
+    expect(privateAfterAuthorityChange?.readings).toHaveLength(
+      privateBeforeReconnect?.readings.length ?? 0,
+    );
+    expect(privateAfterAuthorityChange).not.toEqual(privateBeforeReconnect);
+    expect(environmentalState.biologicalPrivate).toBeUndefined();
+
+    room.onDrop(firstReplacement);
+    const secondPeerDropPatch = { offset: 0 };
+    encoder.encode(secondPeerDropPatch);
+    encoder.encodeView(biologicalView, secondPeerDropPatch.offset, secondPeerDropPatch);
+    encoder.discardChanges();
+    const secondReplacement = transferredReconnectClient(firstReplacement);
+    expect(secondReplacement).not.toBe(firstReplacement);
+    expect(secondReplacement.sessionId).toBe(firstReplacement.sessionId);
+    room.onReconnect(secondReplacement);
+    const secondReplacementView = secondReplacement.view;
+    if (secondReplacementView === undefined) throw new Error('Missing transferred StateView.');
+    const secondReconnectShared = { offset: 0 };
+    environmentalDecoder.decode(encoder.encode(secondReconnectShared));
+    encoder.discardChanges();
+    decodeViewPatch(encoder, secondReplacementView, environmentalDecoder);
+    expect(environmentalState.environmentalPrivate?.toJSON()).toEqual(privateAfterAuthorityChange);
+    expect(environmentalState.biologicalPrivate).toBeUndefined();
+    expect(environmentalState.revision).toBe(room.state.revision);
+    expect(secondReplacementView).toBe(retainedView);
+
+    room.onDrop(secondReplacement);
+    const mismatchedReplacement = transferredReconnectClient(secondReplacement);
+    mismatchedReplacement.view = biologicalView;
+    const revisionBeforeMismatch = room.state.revision;
+    expect(() => room.onReconnect(mismatchedReplacement)).toThrow('StateView ownership mismatch');
+    expect(room.state.revision).toBe(revisionBeforeMismatch);
+    expect(room.state.participants.get('SEAT_A')?.connection).toBe('RECONNECTING');
+  });
+
   it('uses the locked 120-second reconnection API and removes a finally-ended experiment', async () => {
     const lifecycle = lifecyclePort();
     const room = createTransportRoom(lifecycle);
