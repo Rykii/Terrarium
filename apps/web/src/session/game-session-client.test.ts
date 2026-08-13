@@ -180,6 +180,7 @@ function state(
       observationPeriodDays: 4,
       entityCatalog: new Map(),
       sources: new Map(),
+      interventionCatalog: new Map(),
     },
     participants: new Map([
       [
@@ -209,6 +210,14 @@ function state(
       discoveredRelationshipIds: [],
     },
     playback: { playbackId: '', day: 1, status: 'NONE', events: [] },
+    outcome: {
+      status: 'NONE',
+      outcome: 'INCONCLUSIVE',
+      summary: '',
+      reasonIds: [],
+      abstractionIds: [],
+      sourceIds: [],
+    },
     environmentalPrivate: { reportRevision: revision, readings: [] },
     ...overrides,
   };

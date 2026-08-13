@@ -4,13 +4,19 @@ import {
   type EnvironmentalPrivateProjection,
   type HypothesisProjection,
   type ImmutablePublicWorld,
+  type InterventionProjection,
+  type InterventionToolProjection,
   type NotebookProjection,
+  type OutcomeProjection,
   type PlaybackEvent,
   type PlaybackProjection,
   type PlayerSessionProjection,
   type PublicCellProjection,
   type SeatId,
   type SharedObservationProjection,
+  type StudyEntityProjection,
+  type StudyProjection,
+  type StudySourceProjection,
   type TerrariumRoomStateProjection,
 } from '@terrarium/game-protocol/client';
 
@@ -83,17 +89,88 @@ function mapPlayerSession(session: PlayerSessionProjection): PlayerSessionProjec
   });
 }
 
+function mapStudy(state: TerrariumRoomStateProjection): StudyProjection {
+  const entityCatalog: Array<readonly [string, StudyEntityProjection]> = [];
+  state.study.entityCatalog.forEach((entity, entityId) => {
+    entityCatalog.push([
+      entityId,
+      Object.freeze({
+        contentId: entity.contentId,
+        entityKind: entity.entityKind,
+        commonName: entity.commonName,
+        ...(entity.scientificName === undefined ? {} : { scientificName: entity.scientificName }),
+        shortDescription: entity.shortDescription,
+        sourceIds: immutableArray(entity.sourceIds),
+      }),
+    ]);
+  });
+
+  const sources: Array<readonly [string, StudySourceProjection]> = [];
+  state.study.sources.forEach((source, sourceId) => {
+    sources.push([
+      sourceId,
+      Object.freeze({
+        sourceId: source.sourceId,
+        title: source.title,
+        year: source.year,
+        ...(source.locatorUrl === undefined ? {} : { locatorUrl: source.locatorUrl }),
+      }),
+    ]);
+  });
+
+  const interventionCatalog: Array<readonly [string, InterventionToolProjection]> = [];
+  state.study.interventionCatalog.forEach((tool, typeId) => {
+    interventionCatalog.push([
+      typeId,
+      Object.freeze({
+        typeId: tool.typeId,
+        role: tool.role,
+        target: tool.target,
+        capacityCost: tool.capacityCost,
+        playerText: tool.playerText,
+        eligibleTargetIds: immutableArray(tool.eligibleTargetIds),
+      }),
+    ]);
+  });
+
+  return Object.freeze({
+    studyId: state.study.studyId,
+    title: state.study.title,
+    researchQuestion: state.study.researchQuestion,
+    observationPeriodDays: state.study.observationPeriodDays,
+    entityCatalog: immutableMap(entityCatalog),
+    sources: immutableMap(sources),
+    interventionCatalog: immutableMap(interventionCatalog),
+  });
+}
+
+function mapParticipants(
+  state: TerrariumRoomStateProjection,
+): ReadonlyMap<string, PlayerSessionProjection> {
+  const participants: Array<readonly [string, PlayerSessionProjection]> = [];
+  state.participants.forEach((session, participantId) => {
+    participants.push([participantId, mapPlayerSession(session)]);
+  });
+  return immutableMap(participants);
+}
+
 function mapPublicWorld(state: TerrariumRoomStateProjection): ImmutablePublicWorld {
   const cells: Array<readonly [string, PublicCellProjection]> = [];
   state.publicWorld.cells.forEach((cell, cellId) => {
     cells.push([
       cellId,
       Object.freeze({
+        coordinate: Object.freeze({
+          column: cell.coordinate.column,
+          row: cell.coordinate.row,
+        }),
         terrain: cell.terrain,
         wetnessBand: cell.wetnessBand,
         lightBand: cell.lightBand,
         visibleEntityGroups: immutableArray(
-          cell.visibleEntityGroups.map((group) => Object.freeze({ contentId: group.contentId })),
+          cell.visibleEntityGroups.map((group) =>
+            Object.freeze({ groupId: group.groupId, contentId: group.contentId }),
+          ),
         ),
         publicCues: immutableArray(cell.publicCues),
       }),
@@ -106,6 +183,25 @@ function mapPublicWorld(state: TerrariumRoomStateProjection): ImmutablePublicWor
     weather: state.publicWorld.weather,
     timeBand: state.publicWorld.timeBand,
   });
+}
+
+function mapPendingInterventions(
+  state: TerrariumRoomStateProjection,
+): ReadonlyMap<string, InterventionProjection> {
+  const interventions: Array<readonly [string, InterventionProjection]> = [];
+  state.pendingInterventions.forEach((intervention, interventionId) => {
+    interventions.push([
+      interventionId,
+      Object.freeze({
+        interventionId: intervention.interventionId,
+        typeId: intervention.typeId,
+        targetId: intervention.targetId,
+        authorSeatId: intervention.authorSeatId,
+        capacityCost: intervention.capacityCost,
+      }),
+    ]);
+  });
+  return immutableMap(interventions);
 }
 
 function mapEnvironmentalReport(
@@ -204,11 +300,24 @@ function mapPlaybackEvent(event: PlaybackEvent): PlaybackEvent {
     eventId: event.eventId,
     ordinal: event.ordinal,
     cue: event.cue,
+    ...(event.actorGroupId === undefined ? {} : { actorGroupId: event.actorGroupId }),
+    ...(event.targetGroupId === undefined ? {} : { targetGroupId: event.targetGroupId }),
     ...(event.actorContentId === undefined ? {} : { actorContentId: event.actorContentId }),
     ...(event.targetContentId === undefined ? {} : { targetContentId: event.targetContentId }),
     ...(event.fromCellId === undefined ? {} : { fromCellId: event.fromCellId }),
     ...(event.toCellId === undefined ? {} : { toCellId: event.toCellId }),
     ...(event.magnitudeBand === undefined ? {} : { magnitudeBand: event.magnitudeBand }),
+  });
+}
+
+function mapOutcome(state: TerrariumRoomStateProjection): OutcomeProjection {
+  return Object.freeze({
+    status: state.outcome.status,
+    outcome: state.outcome.outcome,
+    summary: state.outcome.summary,
+    reasonIds: immutableArray(state.outcome.reasonIds),
+    abstractionIds: immutableArray(state.outcome.abstractionIds),
+    sourceIds: immutableArray(state.outcome.sourceIds),
   });
 }
 
@@ -246,11 +355,16 @@ export class ClientProjectionCache {
       revision: state.revision,
       phase: state.phase,
       peerPresence: state.peerPresence,
+      day: state.day,
+      study: mapStudy(state),
+      participants: mapParticipants(state),
       publicWorld: mapPublicWorld(state),
+      pendingInterventions: mapPendingInterventions(state),
       mySession,
       ...(myPrivateReport === undefined ? {} : { myPrivateReport }),
       notebook: mapNotebook(state),
       playback: mapPlayback(state),
+      outcome: mapOutcome(state),
     });
 
     this.#revision = state.revision;
