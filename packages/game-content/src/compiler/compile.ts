@@ -576,33 +576,6 @@ function deepFreeze<T>(value: T): Readonly<T> {
   return value;
 }
 
-function encodeUtf8(value: string): Uint8Array {
-  const bytes: number[] = [];
-  for (const character of value) {
-    const codePoint = character.codePointAt(0);
-    if (codePoint === undefined) continue;
-    if (codePoint <= 0x7f) {
-      bytes.push(codePoint);
-    } else if (codePoint <= 0x7ff) {
-      bytes.push(0xc0 | (codePoint >> 6), 0x80 | (codePoint & 0x3f));
-    } else if (codePoint <= 0xffff) {
-      bytes.push(
-        0xe0 | (codePoint >> 12),
-        0x80 | ((codePoint >> 6) & 0x3f),
-        0x80 | (codePoint & 0x3f),
-      );
-    } else {
-      bytes.push(
-        0xf0 | (codePoint >> 18),
-        0x80 | ((codePoint >> 12) & 0x3f),
-        0x80 | ((codePoint >> 6) & 0x3f),
-        0x80 | (codePoint & 0x3f),
-      );
-    }
-  }
-  return Uint8Array.from(bytes);
-}
-
 /**
  * Compiles strict authored inputs into immutable runtime/player/audit projections.
  * `generatedAt` is metadata; canonical bytes and the SHA-256 hash exclude it and hash fields.
@@ -624,7 +597,7 @@ export function compileGameContent(input: GameContentCompilerInput): CompileGame
   const payload = hashPayload(unhashedBundle);
   const canonicalText = canonicalSerialize(payload);
   const contentHash = hashCanonical(payload);
-  const canonicalBytes = encodeUtf8(canonicalText);
+  const canonicalBytes = new TextEncoder().encode(canonicalText);
   const bundle = compileBundleWithHash(parsed.data, input.generatedAt, contentHash);
 
   return {

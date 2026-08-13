@@ -958,6 +958,16 @@ function validateStudy(
       });
     }
     interventionIds.add(intervention.id);
+    const expectedScope = intervention.role === 'ENVIRONMENTAL' ? 'environment' : 'biological';
+    if (!intervention.id.startsWith(`intervention.${expectedScope}.`)) {
+      addDiagnostic(diagnostics, {
+        code: 'REFERENCE_KIND_MISMATCH',
+        file: entry.file,
+        jsonPath: `$.interventions[${interventionIndex}].id`,
+        referencedId: intervention.id,
+        message: `${intervention.role} intervention IDs must use the intervention.${expectedScope}.* scope.`,
+      });
+    }
     validateTrigger(
       intervention.validationRule,
       entry.file,

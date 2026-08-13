@@ -236,7 +236,7 @@ function compilerFixture(): GameContentCompilerInput {
             },
             interventions: [
               {
-                id: 'intervention-type.study01.retain-water',
+                id: 'intervention.environment.irrigate-patch',
                 role: 'ENVIRONMENTAL',
                 target: 'HEX',
                 capacityCost: 1,
@@ -368,6 +368,8 @@ describe('game content compiler', () => {
     expect(first.contentHash).toBe(second.contentHash);
     expect(first.contentHash).toMatch(/^[a-f0-9]{64}$/);
     expect(first.bundle.manifest.contentHash).toBe(first.contentHash);
+    expect(JSON.stringify(first.bundle.runtime)).not.toContain('intervention-type.');
+    expect(JSON.stringify(first.bundle.player)).not.toContain('intervention-type.');
     expect(
       first.bundle.runtime.studies['study.jp-paddy.living-paddy']?.simulationContent.contentHash,
     ).toBe(first.contentHash);
@@ -403,6 +405,24 @@ describe('game content compiler', () => {
         const second = mutableSourceValue(input, 'entities', 1);
         second.contentId = 'organism.jp-paddy.rice';
         second.rosterSlotId = 'slot.jp-paddy.rice';
+      },
+    },
+    {
+      name: 'intervention role and ID scope mismatch',
+      code: 'REFERENCE_KIND_MISMATCH' as const,
+      mutate(input: GameContentCompilerInput) {
+        const study = mutableSourceValue(input, 'studies');
+        const interventions = study.interventions as Record<string, unknown>[];
+        interventions[0]!.id = 'intervention.biological.place-refuge';
+      },
+    },
+    {
+      name: 'obsolete intervention-type prefix',
+      code: 'SCHEMA_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        const study = mutableSourceValue(input, 'studies');
+        const interventions = study.interventions as Record<string, unknown>[];
+        interventions[0]!.id = 'intervention-type.study01.retain-water';
       },
     },
     {
