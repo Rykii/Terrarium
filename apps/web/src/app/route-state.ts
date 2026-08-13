@@ -45,7 +45,7 @@ export function parseStartupIntent(url: string): StartupIntent {
   }
 
   const inviteFromPath =
-    segments[0] === 'invite' && segments.length === 2 ? decodePathSegment(segments[1] ?? '') : '';
+    segments[0] === 'join' && segments.length === 2 ? decodePathSegment(segments[1] ?? '') : '';
   const inviteFromQuery = parsed.searchParams.get('invite') ?? '';
   return Object.freeze({
     kind: 'LANDING',

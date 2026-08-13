@@ -175,8 +175,12 @@ describe('route application owner', () => {
 
   it('parses explicit invite and reconnect URLs without retaining unrelated path data', () => {
     expect(inviteCodeFromInput('ABC 123')).toBe('ABC123');
-    expect(inviteCodeFromInput('https://example.test/invite/DEF456')).toBe('DEF456');
+    expect(inviteCodeFromInput('https://example.test/join/DEF456')).toBe('DEF456');
     expect(inviteCodeFromInput('https://example.test/not-an-invite')).toBeUndefined();
+    expect(parseStartupIntent('https://example.test/join/DEF456')).toEqual({
+      kind: 'LANDING',
+      inviteInput: 'DEF456',
+    });
     expect(parseStartupIntent('https://example.test/study/experiment-1')).toEqual({
       kind: 'RECONNECT',
       experimentId: 'experiment-1',

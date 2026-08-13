@@ -79,7 +79,7 @@ function InviteUrlJoin({
           autoComplete="off"
           id="invite-url"
           onChange={(event) => setInput(event.currentTarget.value)}
-          placeholder="https://…/invite/ABCDEF"
+          placeholder="https://…/join/ABCDEF"
           spellCheck={false}
           value={input}
         />

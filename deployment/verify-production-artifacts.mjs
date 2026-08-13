@@ -9,6 +9,7 @@ const workspaceRoot = fileURLToPath(new URL('../', import.meta.url));
 const webArtifactDirectory = path.join(workspaceRoot, 'apps', 'web', 'dist');
 const serverArtifactPath = path.join(workspaceRoot, 'deployment', 'dist', 'server', 'server.mjs');
 const taxonomyPath = path.join(workspaceRoot, 'packages', 'science-data', 'taxonomy', 'taxa.json');
+const nginxConfigPath = path.join(workspaceRoot, 'deployment', 'nginx.conf');
 
 async function filesIn(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -38,11 +39,12 @@ async function compiledContentHash() {
   }
 }
 
-const [contentHash, taxonomy, webFiles, serverArtifact] = await Promise.all([
+const [contentHash, taxonomy, webFiles, serverArtifact, nginxConfig] = await Promise.all([
   compiledContentHash(),
   readFile(taxonomyPath, 'utf8').then(JSON.parse),
   filesIn(webArtifactDirectory),
   readFile(serverArtifactPath, 'utf8'),
+  readFile(nginxConfigPath, 'utf8'),
 ]);
 const webArtifact = (await Promise.all(webFiles.map((file) => readFile(file, 'utf8')))).join('\n');
 
@@ -82,6 +84,11 @@ assert.ok(serverArtifact.length > 0, 'the Node server artifact must be non-empty
 assert.ok(
   !/from ['"]@terrarium\//u.test(serverArtifact),
   'the Node server artifact must not leave workspace imports unresolved',
+);
+assert.match(
+  nginxConfig,
+  /location \/colyseus\/ \{[\s\S]*?proxy_pass http:\/\/server:2567\/;/u,
+  'the reverse proxy must remove the public /colyseus prefix for SDK reconnect HTTP and WebSocket traffic',
 );
 
 console.info(`Verified production artifacts for Study 01 content hash ${contentHash}.`);

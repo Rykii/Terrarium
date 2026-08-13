@@ -57,6 +57,7 @@ export default defineConfig({
       '/colyseus': {
         target: 'ws://127.0.0.1:2567',
         ws: true,
+        rewrite: (path) => path.replace(/^\/colyseus/u, ''),
       },
     },
   },

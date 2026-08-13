@@ -7,6 +7,7 @@ import {
   liveReconnectionTokenSchema,
   PROTOCOL_VERSION,
   SERVER_MESSAGE_TYPES,
+  sessionNoticeSchema,
   type ClientCommandFor,
   type ClientMessageType,
   type ClientProjection,
@@ -289,6 +290,9 @@ export class GameSessionClient {
           this.resolveCommand(parsed.data.commandId, parsed.data);
         }
       }),
+      room.onMessage(SERVER_MESSAGE_TYPES.SESSION_NOTICE, (message) => {
+        sessionNoticeSchema.safeParse(message);
+      }),
       room.onDrop(() => {
         this.#connected = false;
       }),
@@ -315,7 +319,9 @@ export class GameSessionClient {
     this.#activeRoom = { experimentId, seatId, room, removeListeners };
     this.storeCredential(experimentId, seatId, room.reconnectionToken);
 
-    if (room.state.participants.has(seatId)) {
+    // The SDK resolves the seat reservation after JOIN_ROOM, before the first
+    // ROOM_STATE frame has necessarily populated the reflected root fields.
+    if (room.state.participants?.has(seatId) === true) {
       this.acceptState(room.state, seatId);
     }
   }

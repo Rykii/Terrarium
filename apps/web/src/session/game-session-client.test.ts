@@ -15,6 +15,7 @@ import {
 import {
   GameSessionClient,
   RoomContractMismatchError,
+  SessionSnapshotUnavailableError,
   type GameSessionClientOptions,
 } from './game-session-client';
 import type { SessionStoragePort } from './live-credential';
@@ -274,6 +275,7 @@ describe('GameSessionClient', () => {
       reconnectionToken: 'room-a:token-a',
     });
     expect(room.maxEnqueuedMessages).toBe(4);
+    expect(room.messageListeners.has(SERVER_MESSAGE_TYPES.SESSION_NOTICE)).toBe(true);
 
     room.reconnectionToken = 'room-a:token-b';
     room.emitReconnect();
@@ -304,6 +306,22 @@ describe('GameSessionClient', () => {
     expect(client.getSnapshot()).not.toBe(first);
     expect(notifications).toBe(2);
     unsubscribe();
+  });
+
+  it('waits for the first reflected room state when join resolves before state decode', async () => {
+    const connector = new FakeConnector();
+    const undecodedState = {} as TerrariumRoomStateProjection;
+    const room = new FakeRoom(undecodedState, 'room-a:token-a');
+    connector.consumeResults.push(Promise.resolve(room));
+    const client = createClient(connector);
+
+    await expect(
+      client.connect({ experimentId: 'experiment-a', seatId: 'SEAT_A', seatReservation }),
+    ).resolves.toBeUndefined();
+    expect(() => client.getSnapshot()).toThrow(SessionSnapshotUnavailableError);
+
+    room.emitState(state());
+    expect(client.getSnapshot().mySession.seatId).toBe('SEAT_A');
   });
 
   it('coalesces duplicate connect setup from a StrictMode effect cycle', async () => {

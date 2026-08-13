@@ -43,7 +43,7 @@ Never put credentials, invite codes, seat reservations, or reconnect tokens in e
 
 ## Routing, health, and shutdown
 
-TLS terminates at the proxy. The SPA fallback applies only to static application routes; `/api/`, `/healthz`, `/readyz`, and `/colyseus/` are proxied to the Node server. `/colyseus/` uses HTTP/1.1 Upgrade and preserves the path for Colyseus. Production default browser connections are HTTPS and WSS from the same public origin.
+TLS terminates at the proxy. The SPA fallback applies only to static application routes; `/api/`, `/healthz`, `/readyz`, and `/colyseus/` are proxied to the Node server. `/colyseus/` uses HTTP/1.1 Upgrade and removes its public prefix before forwarding both the SDK reconnect HTTP request and room WebSocket traffic. Production default browser connections are HTTPS and WSS from the same public origin.
 
 - `GET /healthz` means the process can respond.
 - `GET /readyz` means the validated content bundle and room service can accept reservations.
