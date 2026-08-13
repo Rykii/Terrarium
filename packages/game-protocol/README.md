@@ -18,7 +18,11 @@ package has no dependency on simulation, content, server, or web code.
 - `dto.ts` exports deeply readonly client projection interfaces. React and Phaser consume mapped
   DTO snapshots, never mutable `Schema` instances.
 
-All exports are available from `@terrarium/game-protocol`; consumers must not deep-import `src/**`.
+Web code must import constants, DTOs, HTTP contracts, commands, errors, and validation from the
+client-safe `@terrarium/game-protocol/client` subpath. It includes the complete readonly
+`TerrariumRoomStateProjection` structural contract but never loads concrete Colyseus schemas or
+their decorators. Only server code and schema tests that need concrete state classes use the root
+`@terrarium/game-protocol` export. Consumers must not deep-import `src/**`.
 
 Both successful create and join responses explicitly return a server-issued `seatId` constrained to
 `SEAT_IDS`. The client uses it only to select its local `mySession` projection; it must not infer a

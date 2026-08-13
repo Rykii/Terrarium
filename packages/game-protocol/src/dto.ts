@@ -1,6 +1,7 @@
 import type {
   BiologicalObservationKind,
   ConnectionState,
+  ENGINE_CONTRACT_VERSION,
   EntityKind,
   EnvironmentalObservationKind,
   EvidenceStatus,
@@ -11,6 +12,7 @@ import type {
   PeerPresence,
   PlaybackCue,
   PlaybackStatus,
+  PROTOCOL_VERSION,
   RoomPhase,
   SeatId,
   TerrainType,
@@ -153,6 +155,25 @@ export interface PlaybackProjection {
   readonly day: number;
   readonly status: PlaybackStatus;
   readonly events: readonly PlaybackEvent[];
+}
+
+/** Readonly structural contract of the complete client-decodable room state. */
+export interface TerrariumRoomStateProjection {
+  readonly protocolVersion: typeof PROTOCOL_VERSION;
+  readonly contentHash: string;
+  readonly engineContractVersion: typeof ENGINE_CONTRACT_VERSION;
+  readonly revision: number;
+  readonly phase: RoomPhase;
+  readonly peerPresence: PeerPresence;
+  readonly day: number;
+  readonly study: StudyProjection;
+  readonly participants: ReadonlyMap<string, PlayerSessionProjection>;
+  readonly publicWorld: ImmutablePublicWorld;
+  readonly pendingInterventions: ReadonlyMap<string, InterventionProjection>;
+  readonly notebook: NotebookProjection;
+  readonly playback: PlaybackProjection;
+  readonly environmentalPrivate?: EnvironmentalPrivateProjection;
+  readonly biologicalPrivate?: BiologicalPrivateProjection;
 }
 
 /** Immutable snapshot boundary consumed by React and Phaser adapters. */
