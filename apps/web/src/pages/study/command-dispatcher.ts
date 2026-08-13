@@ -70,8 +70,15 @@ export class StudyCommandDispatcher {
     if (tool.capacityCost > snapshot.mySession.capacityRemaining) {
       return Promise.reject(new TypeError('The intervention exceeds remaining capacity'));
     }
-    const targetId = selection.targetId ?? tool.typeId;
-    if (!tool.typeId.endsWith('.no-intervention') && !tool.eligibleTargetIds.includes(targetId)) {
+    const targetId = tool.target === 'WORLD' ? 'world' : selection.targetId;
+    if (targetId === undefined) {
+      return Promise.reject(new TypeError('The selected intervention requires an explicit target'));
+    }
+    if (
+      tool.target !== 'WORLD' &&
+      !tool.typeId.endsWith('.no-intervention') &&
+      !tool.eligibleTargetIds.includes(targetId)
+    ) {
       return Promise.reject(new TypeError('The selected intervention target is not eligible'));
     }
 

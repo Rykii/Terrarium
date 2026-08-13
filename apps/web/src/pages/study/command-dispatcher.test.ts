@@ -4,10 +4,20 @@ import {
   CLIENT_MESSAGE_TYPES,
   type ClientMessageType,
   type CommandResult,
+  type InterventionToolProjection,
 } from '@terrarium/game-protocol/client';
 
 import { StudyCommandDispatcher, type StudyCommandPort } from './command-dispatcher';
-import { environmentalTool, projectionFixture } from './test-fixture';
+import { environmentalNoIntervention, environmentalTool, projectionFixture } from './test-fixture';
+
+const groupRelocationTool = {
+  typeId: 'intervention.biological.relocate-cluster',
+  role: 'BIOLOGICAL',
+  target: 'ORGANISM_GROUP',
+  capacityCost: 1,
+  playerText: '迁移一个公开生物群',
+  eligibleTargetIds: ['group-chironomid-public'],
+} satisfies InterventionToolProjection;
 
 function port(projection = projectionFixture()): {
   readonly session: StudyCommandPort;
@@ -71,6 +81,52 @@ describe('StudyCommandDispatcher', () => {
       dispatcher.proposeIntervention({ tool: environmentalTool, targetId: 'cell-6-6' }),
     ).rejects.toThrow('not eligible');
     expect(sent).toHaveLength(1);
+  });
+
+  it('uses the world target for no-intervention plans without a selection', async () => {
+    const { sent, session } = port();
+    const dispatcher = new StudyCommandDispatcher(session);
+
+    await dispatcher.proposeIntervention({ tool: environmentalNoIntervention });
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.[1]).toMatchObject({
+      payload: {
+        typeId: 'intervention.environment.no-intervention',
+        targetId: 'world',
+        parameters: {},
+      },
+    });
+  });
+
+  it('requires explicit HEX and organism-group targets without sending commands', async () => {
+    const hex = port();
+    const group = port(projectionFixture({ role: 'BIOLOGICAL' }));
+    const hexDispatcher = new StudyCommandDispatcher(hex.session);
+    const groupDispatcher = new StudyCommandDispatcher(group.session);
+
+    await expect(hexDispatcher.proposeIntervention({ tool: environmentalTool })).rejects.toThrow(
+      'explicit target',
+    );
+    await expect(
+      groupDispatcher.proposeIntervention({ tool: groupRelocationTool }),
+    ).rejects.toThrow('explicit target');
+
+    expect(hex.sent).toHaveLength(0);
+    expect(group.sent).toHaveLength(0);
+  });
+
+  it('keeps relocation destination required after selecting an eligible group', async () => {
+    const { sent, session } = port(projectionFixture({ role: 'BIOLOGICAL' }));
+    const dispatcher = new StudyCommandDispatcher(session);
+
+    await expect(
+      dispatcher.proposeIntervention({
+        tool: groupRelocationTool,
+        targetId: 'group-chironomid-public',
+      }),
+    ).rejects.toThrow('destination cell');
+    expect(sent).toHaveLength(0);
   });
 
   it('generates unique client domain IDs for proposed interventions', async () => {
