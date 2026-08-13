@@ -6,6 +6,7 @@
     "signal.study01.leafhopper-feeding-rising",
     "signal.study01.spider-predation-traces"
   ],
+  "abstractionIds": ["abstraction.study01.spider-prey"],
   "outcome": "STRONGLY_SUPPORTED",
   "minimumIndependentSignals": 3
 }

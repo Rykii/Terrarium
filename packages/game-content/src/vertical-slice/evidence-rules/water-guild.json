@@ -2,6 +2,7 @@
   "id": "evidence-rule.study01.water-guild",
   "hypothesisTag": "water-supports-paddy-guild",
   "signalIds": ["signal.study01.water-retention-falling", "signal.study01.guild-activity-falling"],
+  "abstractionIds": ["abstraction.study01.guild-water-subsidy"],
   "outcome": "SUPPORTED",
   "minimumIndependentSignals": 2
 }
