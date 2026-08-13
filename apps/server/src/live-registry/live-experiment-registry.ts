@@ -199,6 +199,16 @@ export class LiveExperimentRegistry {
     return true;
   }
 
+  /** Releases a final-leave second seat only while it has never bound a role. */
+  releaseUnoccupiedSecondSeat(experimentId: string): boolean {
+    const record = this.#findByExperimentId(experimentId);
+    if (record === undefined || record.secondSeat.kind !== 'RESERVED') {
+      return false;
+    }
+    record.secondSeat = { kind: 'AVAILABLE' };
+    return true;
+  }
+
   removeExperiment(experimentId: string): boolean {
     const record = this.#findByExperimentId(experimentId);
     if (record === undefined) {
