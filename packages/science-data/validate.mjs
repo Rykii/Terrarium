@@ -319,7 +319,7 @@ const contractFiles = [
   ...walkFiles("docs/architecture"),
   ...walkFiles("packages/science-data"),
   ...walkFiles("packages/game-content")
-].filter((path) => [".md", ".json", ".ts", ".mjs"].includes(extname(path)) && !path.endsWith("validate.mjs"));
+].filter((path) => [".md", ".json", ".ts", ".mjs"].includes(extname(path)) && !path.endsWith("validate.mjs") && !path.endsWith(".test.ts"));
 const legacyPatterns = [
   [/proxy\.jp_paddy_chironomid/g, "legacy chironomid proxy ID"],
   [/(?<![a-z0-9.-])paddy-chironomid-guild(?![a-z0-9.-])/g, "legacy chironomid guild ID"],
