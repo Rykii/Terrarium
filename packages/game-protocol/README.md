@@ -1,0 +1,48 @@
+# `@terrarium/game-protocol`
+
+Protocol v1 is the only wire-contract source shared by the Terrarium server and web client. The
+package has no dependency on simulation, content, server, or web code.
+
+## Public API
+
+- `http.ts` exports strict Zod schemas for create/join responses, the locked Colyseus 0.17 seat
+  reservation, the three-part live connection contract, API failures, and ephemeral live reconnect
+  tokens.
+- `commands.ts` exports one strict envelope schema per client message, the discriminated command
+  union, and the eight Vertical Slice intervention variants. Only biological relocation accepts a
+  parameter (`destinationCellId`); every other intervention has a strict empty parameter object.
+- `errors.ts` exports the v1 error model, command acknowledgements/rejections, and safe session
+  notices.
+- `state.ts` exports the concrete `@colyseus/schema` v4 room classes, role view tags, the server-state
+  factory, field-count inspection, and the pre-encode number invariant.
+- `dto.ts` exports deeply readonly client projection interfaces. React and Phaser consume mapped
+  DTO snapshots, never mutable `Schema` instances.
+
+All exports are available from `@terrarium/game-protocol`; consumers must not deep-import `src/**`.
+
+## Private views and role binding
+
+Create server state with `createTerrariumRoomState()`. A newly joined client receives its own
+`createUnassignedStateView()`, which exposes only untagged public state. After the first successful
+role selection, the server calls `bindStateViewRole(view, state, role)` exactly once.
+`ROLE_BINDING_POLICY` is `LOCK_ON_FIRST_SELECTION`: the helper throws `RoleViewAlreadyBoundError`
+with `code="ROLE_LOCKED"` if a bound view is assigned again, so it cannot switch tags or roles for
+the lifetime of the room.
+
+The binding helper adds the root, the selected private root, its report collection, and any existing
+report entries. These explicit additions are required by the locked `@colyseus/schema` 4.0.30 when
+a view is bound after the initial public snapshot; omitting them leaves collection reference IDs or
+existing entries unavailable to the client and to later patches.
+
+The private root fields intentionally have no constructor defaults. This keeps them structurally
+absent when a decoder did not receive the corresponding bytes. The server factory attaches both
+private projections explicitly.
+
+Before an atomic projection commit, call `assertEncodableRoomState()` so `NaN`, infinity, negative
+zero, fractions, and unsafe integers fail instead of being normalized by the Colyseus encoder.
+
+## Recovery boundary
+
+`liveReconnectionTokenSchema` validates only the current Colyseus `roomId:token` credential used by
+`Client.reconnect()` during the 120-second live grace period. There is no checkpoint, save, durable
+resume, migration, protocol downgrade, or compatibility API.
