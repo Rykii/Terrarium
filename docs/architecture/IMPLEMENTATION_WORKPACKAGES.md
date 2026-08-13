@@ -196,8 +196,8 @@ flowchart TD
 
 - 建议：**`sol-xhigh`**
 - Depends on：WP-03、WP-04 和 Science Gate reviewer 输出
-- Owned paths：`packages/science-data/{taxonomy,geography,habitat,diet,interactions,evidence}/**`、`packages/game-content/src/{manifest.json,types.ts,organisms/**,evidence/**}`
-- 交付：Study 01、五个 gameplay slots、四环境变量、最小 interactions/observations/outcomes、完整 evidence/model/abstraction chain
+- Owned paths：`packages/science-data/{taxonomy,geography,habitat,diet,interactions,evidence}/**`、`packages/science-data/src/{vertical-slice.ts,index.ts}`、`packages/game-content/src/{manifest.json,types.ts,organisms/**,evidence/**,vertical-slice/**,index.ts}`
+- 交付：Study 01、五个 gameplay slots、四环境变量、最小 interactions/observations/outcomes、完整 evidence/model/abstraction chain；从公开包入口导出已验证的确定性 compiled bundle、content hash 与初始 world
 - 强制：摇蚊只用功能群代理 content ID、HOLD/allowlist/visibility policy；不得先批量造未审核 species definitions
 - 验证：content compile、gate report、bundle hash、人工 scientific review；平衡只跑短 deterministic scenario，不做大规模 Monte Carlo
 

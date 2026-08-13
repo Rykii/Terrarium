@@ -241,6 +241,8 @@ packages/game-content/src/
   evidence/study-01.json
 ```
 
+Vertical Slice 在此基础上增加 `src/vertical-slice/**`，存放 Study、interaction、observation、evidence rule 与 abstraction 的 authored JSON，以及一个只做装配/编译的 TypeScript 入口。科学 JSON 由 `@terrarium/science-data` 的公开 Vertical Slice 数据集出口提供；不得跨包深层导入或复制。`@terrarium/game-content` 的公开入口必须导出已验证 compiled bundle、`contentHash` 与 initial world，server 不在启动时扫描目录或自行拼输入。
+
 ### 4.1 可玩实体
 
 ```ts
