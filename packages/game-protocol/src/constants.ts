@@ -105,6 +105,21 @@ export const INTERVENTION_TYPE_IDS = [
 ] as const;
 export type InterventionTypeId = (typeof INTERVENTION_TYPE_IDS)[number];
 
+export const INTERVENTION_TARGETS = ['WORLD', 'HEX', 'ORGANISM_GROUP'] as const;
+export type InterventionTarget = (typeof INTERVENTION_TARGETS)[number];
+
+export const OUTCOME_STATUSES = ['NONE', 'FINAL'] as const;
+export type OutcomeStatus = (typeof OUTCOME_STATUSES)[number];
+
+export const STUDY_OUTCOMES = [
+  'STABLE',
+  'RECOVERING',
+  'DECLINING',
+  'COLLAPSED',
+  'INCONCLUSIVE',
+] as const;
+export type StudyOutcome = (typeof STUDY_OUTCOMES)[number];
+
 export const TERRAIN_TYPES = [
   'SHALLOW_WATER',
   'MUD',

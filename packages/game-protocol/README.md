@@ -30,6 +30,22 @@ seat from the Colyseus `sessionId`, participant order, or whether it created or 
 Server authorization must use the trusted server-side client binding and must never trust a
 client-returned `seatId`.
 
+Each public cell carries an explicit zero-based `coordinate` constrained to the 7x7 grid, and every
+visible entity group carries its stable `groupId`; renderers must not use `contentId` as instance
+identity because multiple groups can share content. Public playback events may carry
+`actorGroupId`/`targetGroupId` for movement or single-group cues. These references are emitted only
+by the server's public projector and do not grant access to private simulation state.
+
+The public Study projection carries the authoritative intervention catalog used to render tools:
+role, target kind, capacity cost, player text, and the current public `eligibleTargetIds`. The UI
+must not derive target eligibility from world state. A no-intervention tool uses an empty target list
+because it requires no target. The catalog contains no private suitability or model parameters.
+
+The root `outcome` projection is always present. Before completion it has `status="NONE"`, the
+neutral default `outcome="INCONCLUSIVE"`, and empty descriptive arrays. Only a completed room may
+publish `status="FINAL"`, and every completed room must do so; its outcome is qualitative and does
+not expose win/loss thresholds or internal evaluation parameters.
+
 ## Private views and role binding
 
 Create server state with `createTerrariumRoomState()`. A newly joined client receives its own
@@ -49,7 +65,8 @@ absent when a decoder did not receive the corresponding bytes. The server factor
 private projections explicitly.
 
 Before an atomic projection commit, call `assertEncodableRoomState()` so `NaN`, infinity, negative
-zero, fractions, and unsafe integers fail instead of being normalized by the Colyseus encoder.
+zero, fractions, unsafe integers, and public coordinates outside `0..6` fail instead of being
+normalized by the Colyseus encoder.
 
 ## Recovery boundary
 

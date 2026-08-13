@@ -4,10 +4,14 @@ import { describe, expect, it } from 'vitest';
 import {
   BiologicalObservationSchema,
   EnvironmentalReadingSchema,
+  InterventionToolProjectionSchema,
+  PlaybackEventSchema,
+  PublicCellProjectionSchema,
   ROOM_SCHEMA_CLASSES,
   RoleViewAlreadyBoundError,
   STATE_VIEW_TAGS,
   TerrariumRoomState,
+  VisibleEntityGroupSchema,
   assertEncodableRoomState,
   bindStateViewRole,
   createTerrariumRoomState,
@@ -216,6 +220,95 @@ describe('@colyseus/schema v4 room projections', () => {
     expect(bytesContain(bytes, ENVIRONMENTAL_SECRET_TEXT)).toBe(false);
   });
 
+  it('always exposes a neutral non-final outcome before room completion', () => {
+    const decoded = decodeFullState(encodeFullState(populatedState()));
+
+    expect(decoded.outcome.toJSON()).toEqual({
+      status: 'NONE',
+      outcome: 'INCONCLUSIVE',
+      summary: '',
+      reasonIds: [],
+      abstractionIds: [],
+      sourceIds: [],
+    });
+  });
+
+  it('round-trips public coordinates, stable group identity, and playback group references', () => {
+    const state = populatedState();
+    const cell = new PublicCellProjectionSchema();
+    cell.coordinate.column = 6;
+    cell.coordinate.row = 4;
+    cell.visibleEntityGroups.push(
+      new VisibleEntityGroupSchema().assign({
+        groupId: 'group-frog-7',
+        contentId: 'organism.jp-paddy.frog',
+      }),
+    );
+    state.publicWorld.cells.set('cell-6-4', cell);
+    state.playback.events.push(
+      new PlaybackEventSchema().assign({
+        eventId: 'event-move-1',
+        ordinal: 0,
+        cue: 'ENTITY_MOVED',
+        actorGroupId: 'group-frog-7',
+        targetGroupId: 'group-insect-2',
+        actorContentId: 'organism.jp-paddy.frog',
+        fromCellId: 'cell-5-4',
+        toCellId: 'cell-6-4',
+      }),
+    );
+    const irrigationTool = new InterventionToolProjectionSchema().assign({
+      typeId: 'intervention.environment.irrigate-patch',
+      role: 'ENVIRONMENTAL',
+      target: 'HEX',
+      capacityCost: 1,
+      playerText: 'Irrigate a public hex',
+    });
+    irrigationTool.eligibleTargetIds.push('cell-6-4');
+    state.study.interventionCatalog.set(irrigationTool.typeId, irrigationTool);
+    state.phase = 'COMPLETED';
+    state.outcome.status = 'FINAL';
+    state.outcome.outcome = 'RECOVERING';
+    state.outcome.summary = 'The paddy is recovering.';
+    state.outcome.reasonIds.push('reason.water-restored');
+    state.outcome.abstractionIds.push('abstraction.habitat-water');
+    state.outcome.sourceIds.push('source.paddy-study');
+
+    assertEncodableRoomState(state);
+    const decoded = decodeFullState(encodeFullState(state));
+
+    expect(decoded.publicWorld.cells.get('cell-6-4')?.coordinate.toJSON()).toEqual({
+      column: 6,
+      row: 4,
+    });
+    expect(decoded.publicWorld.cells.get('cell-6-4')?.visibleEntityGroups[0]?.toJSON()).toEqual({
+      groupId: 'group-frog-7',
+      contentId: 'organism.jp-paddy.frog',
+    });
+    expect(decoded.playback.events[0]?.toJSON()).toMatchObject({
+      actorGroupId: 'group-frog-7',
+      targetGroupId: 'group-insect-2',
+    });
+    expect(
+      decoded.study.interventionCatalog.get('intervention.environment.irrigate-patch')?.toJSON(),
+    ).toEqual({
+      typeId: 'intervention.environment.irrigate-patch',
+      role: 'ENVIRONMENTAL',
+      target: 'HEX',
+      capacityCost: 1,
+      playerText: 'Irrigate a public hex',
+      eligibleTargetIds: ['cell-6-4'],
+    });
+    expect(decoded.outcome.toJSON()).toEqual({
+      status: 'FINAL',
+      outcome: 'RECOVERING',
+      summary: 'The paddy is recovering.',
+      reasonIds: ['reason.water-restored'],
+      abstractionIds: ['abstraction.habitat-water'],
+      sourceIds: ['source.paddy-study'],
+    });
+  });
+
   it('keeps every concrete Schema below 64 serialized fields', () => {
     for (const schemaClass of ROOM_SCHEMA_CLASSES) {
       expect(getSchemaFieldCount(schemaClass), schemaClass.name).toBeLessThan(64);
@@ -234,6 +327,46 @@ describe('@colyseus/schema v4 room projections', () => {
       expect(() => assertEncodableRoomState(state)).toThrow(TypeError);
     },
   );
+
+  it.each([
+    ['column', 7],
+    ['row', 7],
+    ['column', -1],
+    ['row', 1.5],
+  ] as const)('rejects public cell coordinate %s=%s before encoding', (axis, coordinate) => {
+    const state = populatedState();
+    const cell = new PublicCellProjectionSchema();
+    cell.coordinate[axis] = coordinate;
+    state.publicWorld.cells.set('invalid-cell', cell);
+
+    expect(() => assertEncodableRoomState(state)).toThrow(
+      `state.publicWorld.cells["invalid-cell"].coordinate.${axis} must be a safe integer from 0 through 6`,
+    );
+  });
+
+  it('rejects an intervention capacity cost that cannot be encoded as uint8', () => {
+    const state = populatedState();
+    const tool = new InterventionToolProjectionSchema();
+    tool.capacityCost = 256;
+    state.study.interventionCatalog.set('invalid-tool', tool);
+
+    expect(() => assertEncodableRoomState(state)).toThrow(
+      'state.study.interventionCatalog["invalid-tool"].capacityCost must be a safe integer from 0 through 255',
+    );
+  });
+
+  it.each([
+    ['WAITING', 'FINAL'],
+    ['COMPLETED', 'NONE'],
+  ] as const)('rejects phase %s with outcome status %s', (phase, status) => {
+    const state = populatedState();
+    state.phase = phase;
+    state.outcome.status = status;
+
+    expect(() => assertEncodableRoomState(state)).toThrow(
+      'state.outcome.status must be FINAL exactly when phase is COMPLETED',
+    );
+  });
 
   it('accepts a finite safe-integer state before encoding', () => {
     expect(() => assertEncodableRoomState(populatedState())).not.toThrow();

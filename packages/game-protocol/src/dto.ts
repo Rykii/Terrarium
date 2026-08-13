@@ -5,16 +5,19 @@ import type {
   EntityKind,
   EnvironmentalObservationKind,
   EvidenceStatus,
+  InterventionTarget,
   InterventionTypeId,
   LightBand,
   MagnitudeBand,
   ObserverRole,
+  OutcomeStatus,
   PeerPresence,
   PlaybackCue,
   PlaybackStatus,
   PROTOCOL_VERSION,
   RoomPhase,
   SeatId,
+  StudyOutcome,
   TerrainType,
   TimeBand,
   Trend,
@@ -49,6 +52,15 @@ export interface StudySourceProjection {
   readonly locatorUrl?: string;
 }
 
+export interface InterventionToolProjection {
+  readonly typeId: InterventionTypeId;
+  readonly role: ObserverRole;
+  readonly target: InterventionTarget;
+  readonly capacityCost: number;
+  readonly playerText: string;
+  readonly eligibleTargetIds: readonly string[];
+}
+
 export interface StudyProjection {
   readonly studyId: 'study.jp-paddy.living-paddy';
   readonly title: string;
@@ -56,13 +68,22 @@ export interface StudyProjection {
   readonly observationPeriodDays: number;
   readonly entityCatalog: ReadonlyMap<string, StudyEntityProjection>;
   readonly sources: ReadonlyMap<string, StudySourceProjection>;
+  readonly interventionCatalog: ReadonlyMap<string, InterventionToolProjection>;
+}
+
+/** Zero-based coordinate within the Vertical Slice 7x7 public grid. */
+export interface HexCoordinate {
+  readonly column: number;
+  readonly row: number;
 }
 
 export interface VisibleEntityGroup {
+  readonly groupId: string;
   readonly contentId: string;
 }
 
 export interface PublicCellProjection {
+  readonly coordinate: HexCoordinate;
   readonly terrain: TerrainType;
   readonly wetnessBand: WetnessBand;
   readonly lightBand: LightBand;
@@ -143,6 +164,8 @@ export interface PlaybackEvent {
   readonly eventId: string;
   readonly ordinal: number;
   readonly cue: PlaybackCue;
+  readonly actorGroupId?: string;
+  readonly targetGroupId?: string;
   readonly actorContentId?: string;
   readonly targetContentId?: string;
   readonly fromCellId?: string;
@@ -155,6 +178,15 @@ export interface PlaybackProjection {
   readonly day: number;
   readonly status: PlaybackStatus;
   readonly events: readonly PlaybackEvent[];
+}
+
+export interface OutcomeProjection {
+  readonly status: OutcomeStatus;
+  readonly outcome: StudyOutcome;
+  readonly summary: string;
+  readonly reasonIds: readonly string[];
+  readonly abstractionIds: readonly string[];
+  readonly sourceIds: readonly string[];
 }
 
 /** Readonly structural contract of the complete client-decodable room state. */
@@ -172,6 +204,7 @@ export interface TerrariumRoomStateProjection {
   readonly pendingInterventions: ReadonlyMap<string, InterventionProjection>;
   readonly notebook: NotebookProjection;
   readonly playback: PlaybackProjection;
+  readonly outcome: OutcomeProjection;
   readonly environmentalPrivate?: EnvironmentalPrivateProjection;
   readonly biologicalPrivate?: BiologicalPrivateProjection;
 }
@@ -181,9 +214,14 @@ export interface ClientProjection {
   readonly revision: number;
   readonly phase: RoomPhase;
   readonly peerPresence: PeerPresence;
+  readonly day: number;
+  readonly study: StudyProjection;
+  readonly participants: ReadonlyMap<string, PlayerSessionProjection>;
   readonly publicWorld: ImmutablePublicWorld;
+  readonly pendingInterventions: ReadonlyMap<string, InterventionProjection>;
   readonly mySession: PlayerSessionProjection;
   readonly myPrivateReport?: EnvironmentalPrivateProjection | BiologicalPrivateProjection;
   readonly notebook: NotebookProjection;
   readonly playback: PlaybackProjection;
+  readonly outcome: OutcomeProjection;
 }

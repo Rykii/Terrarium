@@ -10,15 +10,18 @@ import {
   type EntityKind,
   type EnvironmentalObservationKind,
   type EvidenceStatus,
+  type InterventionTarget,
   type InterventionTypeId,
   type LightBand,
   type MagnitudeBand,
   type ObserverRole,
+  type OutcomeStatus,
   type PeerPresence,
   type PlaybackCue,
   type PlaybackStatus,
   type RoomPhase,
   type SeatId,
+  type StudyOutcome,
   type TerrainType,
   type TimeBand,
   type Trend,
@@ -54,6 +57,15 @@ export class StudySourceProjectionSchema extends Schema {
   @type('string') locatorUrl?: string;
 }
 
+export class InterventionToolProjectionSchema extends Schema {
+  @type('string') typeId: InterventionTypeId = 'intervention.environment.no-intervention';
+  @type('string') role: ObserverRole = 'ENVIRONMENTAL';
+  @type('string') target: InterventionTarget = 'WORLD';
+  @type('uint8') capacityCost = 0;
+  @type('string') playerText = '';
+  @type(['string']) eligibleTargetIds = new ArraySchema<string>();
+}
+
 export class StudyProjectionSchema extends Schema {
   @type('string') studyId: typeof STUDY_ID = STUDY_ID;
   @type('string') title = '';
@@ -63,14 +75,24 @@ export class StudyProjectionSchema extends Schema {
   entityCatalog = new MapSchema<StudyEntityProjectionSchema>();
   @type({ map: StudySourceProjectionSchema }) sources =
     new MapSchema<StudySourceProjectionSchema>();
+  @type({ map: InterventionToolProjectionSchema })
+  interventionCatalog = new MapSchema<InterventionToolProjectionSchema>();
+}
+
+/** Zero-based coordinate within the Vertical Slice 7x7 public grid. */
+export class HexCoordinateSchema extends Schema {
+  @type('uint8') column = 0;
+  @type('uint8') row = 0;
 }
 
 /** A qualitative, publicly visible content group within one cell. */
 export class VisibleEntityGroupSchema extends Schema {
+  @type('string') groupId = '';
   @type('string') contentId = '';
 }
 
 export class PublicCellProjectionSchema extends Schema {
+  @type(HexCoordinateSchema) coordinate = new HexCoordinateSchema();
   @type('string') terrain: TerrainType = 'MUD';
   @type('string') wetnessBand: WetnessBand = 'DAMP';
   @type('string') lightBand: LightBand = 'MIXED';
@@ -155,6 +177,8 @@ export class PlaybackEventSchema extends Schema {
   @type('string') eventId = '';
   @type('uint32') ordinal = 0;
   @type('string') cue: PlaybackCue = 'WATER_CHANGED';
+  @type('string') actorGroupId?: string;
+  @type('string') targetGroupId?: string;
   @type('string') actorContentId?: string;
   @type('string') targetContentId?: string;
   @type('string') fromCellId?: string;
@@ -167,6 +191,15 @@ export class PlaybackProjectionSchema extends Schema {
   @type('uint32') day = 0;
   @type('string') status: PlaybackStatus = 'NONE';
   @type([PlaybackEventSchema]) events = new ArraySchema<PlaybackEventSchema>();
+}
+
+export class OutcomeProjectionSchema extends Schema {
+  @type('string') status: OutcomeStatus = 'NONE';
+  @type('string') outcome: StudyOutcome = 'INCONCLUSIVE';
+  @type('string') summary = '';
+  @type(['string']) reasonIds = new ArraySchema<string>();
+  @type(['string']) abstractionIds = new ArraySchema<string>();
+  @type(['string']) sourceIds = new ArraySchema<string>();
 }
 
 export class TerrariumRoomState extends Schema {
@@ -185,6 +218,7 @@ export class TerrariumRoomState extends Schema {
   pendingInterventions = new MapSchema<InterventionProjectionSchema>();
   @type(NotebookProjectionSchema) notebook = new NotebookProjectionSchema();
   @type(PlaybackProjectionSchema) playback = new PlaybackProjectionSchema();
+  @type(OutcomeProjectionSchema) outcome = new OutcomeProjectionSchema();
 
   // These must remain uninitialized in the no-argument constructor. A decoder
   // that did not receive a private field must observe structural absence.
@@ -266,7 +300,9 @@ export const ROOM_SCHEMA_CLASSES = [
   PlayerSessionProjectionSchema,
   StudyEntityProjectionSchema,
   StudySourceProjectionSchema,
+  InterventionToolProjectionSchema,
   StudyProjectionSchema,
+  HexCoordinateSchema,
   VisibleEntityGroupSchema,
   PublicCellProjectionSchema,
   PublicWorldProjectionSchema,
@@ -280,6 +316,7 @@ export const ROOM_SCHEMA_CLASSES = [
   NotebookProjectionSchema,
   PlaybackEventSchema,
   PlaybackProjectionSchema,
+  OutcomeProjectionSchema,
   TerrariumRoomState,
 ] as const;
 
@@ -289,10 +326,15 @@ export function getSchemaFieldCount(schemaClass: typeof Schema): number {
 
 /**
  * Fails before encoding if any synchronized number would be normalized by
- * Colyseus (`NaN`/Infinity) or would lose integer precision. Call this on the
- * candidate projection before an atomic room-state commit.
+ * Colyseus (`NaN`/Infinity), would lose integer precision, violates a bounded
+ * wire type, or if the outcome status disagrees with the room phase. Call this
+ * on the candidate projection before an atomic room-state commit.
  */
 export function assertEncodableRoomState(root: TerrariumRoomState): void {
+  if ((root.phase === 'COMPLETED') !== (root.outcome.status === 'FINAL')) {
+    throw new TypeError('state.outcome.status must be FINAL exactly when phase is COMPLETED');
+  }
+
   const visited = new WeakSet<object>();
 
   const visit = (value: unknown, path: string): void => {
@@ -310,6 +352,20 @@ export function assertEncodableRoomState(root: TerrariumRoomState): void {
     visited.add(value);
 
     if (Schema.isSchema(value)) {
+      if (value instanceof HexCoordinateSchema) {
+        for (const axis of ['column', 'row'] as const) {
+          const coordinate = value[axis];
+          const result = protocolUnsignedIntegerSchema.safeParse(coordinate);
+          if (!result.success || coordinate > 6) {
+            throw new TypeError(`${path}.${axis} must be a safe integer from 0 through 6`);
+          }
+        }
+      }
+
+      if (value instanceof InterventionToolProjectionSchema && value.capacityCost > 255) {
+        throw new TypeError(`${path}.capacityCost must be a safe integer from 0 through 255`);
+      }
+
       for (const field of Object.keys(Metadata.getFields(value.constructor))) {
         visit((value as unknown as Record<string, unknown>)[field], `${path}.${field}`);
       }

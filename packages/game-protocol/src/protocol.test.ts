@@ -3,11 +3,14 @@ import { describe, expect, it } from 'vitest';
 import {
   CLIENT_MESSAGE_TYPES,
   ENGINE_CONTRACT_VERSION,
+  INTERVENTION_TARGETS,
   INTERVENTION_TYPE_IDS,
+  OUTCOME_STATUSES,
   PROTOCOL_ERROR_CODES,
   PROTOCOL_VERSION,
   SERVER_MESSAGE_TYPES,
   STUDY_ID,
+  STUDY_OUTCOMES,
   apiFailureSchema,
   cancelInterventionCommandSchema,
   clientCommandSchema,
@@ -294,6 +297,15 @@ describe('messages and errors', () => {
     ]);
     expect(PROTOCOL_ERROR_CODES).toContain('ROLE_LOCKED');
     expect(PROTOCOL_ERROR_CODES).toContain('COMMAND_ID_REUSED');
+    expect(INTERVENTION_TARGETS).toEqual(['WORLD', 'HEX', 'ORGANISM_GROUP']);
+    expect(OUTCOME_STATUSES).toEqual(['NONE', 'FINAL']);
+    expect(STUDY_OUTCOMES).toEqual([
+      'STABLE',
+      'RECOVERING',
+      'DECLINING',
+      'COLLAPSED',
+      'INCONCLUSIVE',
+    ]);
   });
 
   it('parses a safe protocol error and rejects unsafe detail values', () => {
