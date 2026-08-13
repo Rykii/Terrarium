@@ -26,7 +26,6 @@ import {
   type ResolveDayResult,
   type SimulationContent,
   type SimulationInterventionDefinition,
-  type SimulationState,
 } from '@terrarium/simulation-core';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -35,13 +34,37 @@ import {
   type AcceptedInterventionMappingInput,
   type RoomApplicationServiceOptions,
 } from './room-application-service.js';
-import { commitProjection } from '../projections/index.js';
+import { ProjectionBuilder, commitProjection } from '../projections/index.js';
 import { TerrariumRoom, type LiveExperimentLifecyclePort } from '../rooms/index.js';
 
 const CONTENT_HASH = 'a'.repeat(64);
 const HELD_SCIENTIFIC_NAME = 'Chironomus secretus';
 const ENVIRONMENTAL_REPORT_TEXT = 'Environmental water pattern is falling.';
 const BIOLOGICAL_REPORT_TEXT = 'Paddy midge guild shows a rising population trend.';
+
+const GUILD_OBSERVATION_TRIGGER = {
+  kind: 'COMPARE',
+  operator: 'GTE',
+  left: {
+    kind: 'POPULATION',
+    contentId: 'organism.jp-paddy.chironomid-proxy',
+  },
+  right: {
+    kind: 'CONSTANT',
+    quantity: createFixedPoint(0, 'population_milli'),
+  },
+} as const;
+
+const WATER_OBSERVATION_TRIGGER = {
+  kind: 'COMPARE',
+  operator: 'GTE',
+  left: {
+    kind: 'ENVIRONMENT',
+    variableId: 'environment.study01.water',
+    scope: 'WORLD_AVERAGE',
+  },
+  right: { kind: 'CONSTANT', quantity: createFixedPoint(0, 'ratio') },
+} as const;
 
 const FIXTURE_SIMULATION_INTERVENTIONS: readonly SimulationInterventionDefinition[] = [
   {
@@ -209,6 +232,22 @@ function contentBundle(): CompiledContentBundle {
       },
     ],
     interventions: FIXTURE_SIMULATION_INTERVENTIONS,
+    observations: [
+      {
+        observationId: 'observation.study01.guild-trend',
+        role: 'BIOLOGICAL',
+        signalId: 'signal.study01.guild-population',
+        trigger: GUILD_OBSERVATION_TRIGGER,
+        cooldownDays: 0,
+      },
+      {
+        observationId: 'observation.study01.water-trend',
+        role: 'ENVIRONMENTAL',
+        signalId: 'signal.study01.water-trend',
+        trigger: WATER_OBSERVATION_TRIGGER,
+        cooldownDays: 0,
+      },
+    ],
   };
   const runtimeStudy: RuntimeStudyDefinition = {
     id: 'study.jp-paddy.living-paddy',
@@ -259,7 +298,7 @@ function contentBundle(): CompiledContentBundle {
       {
         id: 'observation.study01.water-trend',
         role: 'ENVIRONMENTAL',
-        trigger: { kind: 'ALWAYS' },
+        trigger: WATER_OBSERVATION_TRIGGER,
         salience: 500,
         cooldownDays: 0,
         signalId: 'signal.study01.water-trend',
@@ -268,12 +307,12 @@ function contentBundle(): CompiledContentBundle {
           trend: 'FALLING',
           precision: 'BANDED',
         },
-        publicClaimIds: [],
+        publicClaimIds: ['claim.science.rice'],
       },
       {
         id: 'observation.study01.guild-trend',
         role: 'BIOLOGICAL',
-        trigger: { kind: 'ALWAYS' },
+        trigger: GUILD_OBSERVATION_TRIGGER,
         salience: 500,
         cooldownDays: 0,
         signalId: 'signal.study01.guild-population',
@@ -282,10 +321,27 @@ function contentBundle(): CompiledContentBundle {
           trend: 'RISING',
           precision: 'QUALITATIVE',
         },
-        publicClaimIds: [],
+        publicClaimIds: ['claim.science.midge-guild'],
       },
     ],
-    evidenceRules: [],
+    evidenceRules: [
+      {
+        id: 'evidence-rule.study01.guild-observed',
+        hypothesisTag: 'guild-observed',
+        signalIds: ['signal.study01.guild-population'],
+        abstractionIds: ['abstraction.study01.water-guild'],
+        outcome: 'STRONGLY_SUPPORTED',
+        minimumIndependentSignals: 1,
+      },
+      {
+        id: 'evidence-rule.study01.water-supports-guild',
+        hypothesisTag: 'water-supports-guild',
+        signalIds: ['signal.study01.guild-population', 'signal.study01.water-trend'],
+        abstractionIds: ['abstraction.study01.shared-system', 'abstraction.study01.water-guild'],
+        outcome: 'SUPPORTED',
+        minimumIndependentSignals: 2,
+      },
+    ],
   };
 
   return {
@@ -314,7 +370,7 @@ function contentBundle(): CompiledContentBundle {
           playerVisibility: 'PUBLIC_SPECIES',
           role: 'PRODUCER',
           parameters: {},
-          interactionIds: [],
+          interactionIds: ['interaction.study01.shared-system', 'interaction.study01.water-guild'],
         },
         'organism.jp-paddy.chironomid-proxy': {
           contentId: 'organism.jp-paddy.chironomid-proxy',
@@ -325,12 +381,83 @@ function contentBundle(): CompiledContentBundle {
           playerVisibility: 'PUBLIC_FUNCTIONAL_GROUP',
           role: 'CONSUMER',
           parameters: {},
-          interactionIds: [],
+          interactionIds: ['interaction.study01.shared-system', 'interaction.study01.water-guild'],
         },
       },
-      interactions: [],
+      interactions: [
+        {
+          id: 'interaction.study01.shared-system',
+          actorContentId: 'organism.jp-paddy.rice',
+          targetContentId: 'organism.jp-paddy.chironomid-proxy',
+          kind: 'HABITAT_DEPENDENCY',
+          evidenceClaimIds: ['claim.science.rice'],
+          rule: {
+            trigger: { kind: 'ALWAYS' },
+            effect: [
+              {
+                kind: 'CHANGE_POPULATION',
+                contentId: 'organism.jp-paddy.chironomid-proxy',
+                target: 'ALL_GROUPS',
+                delta: createFixedPoint(1, 'population_milli'),
+              },
+            ],
+            delayDays: 0,
+            priority: 1,
+          },
+          abstractionId: 'abstraction.study01.shared-system',
+        },
+        {
+          id: 'interaction.study01.water-guild',
+          actorContentId: 'organism.jp-paddy.rice',
+          targetContentId: 'organism.jp-paddy.chironomid-proxy',
+          kind: 'HABITAT_DEPENDENCY',
+          evidenceClaimIds: ['claim.science.midge-guild'],
+          rule: {
+            trigger: { kind: 'ALWAYS' },
+            effect: [
+              {
+                kind: 'CHANGE_POPULATION',
+                contentId: 'organism.jp-paddy.chironomid-proxy',
+                target: 'ALL_GROUPS',
+                delta: createFixedPoint(1, 'population_milli'),
+              },
+            ],
+            delayDays: 0,
+            priority: 2,
+          },
+          abstractionId: 'abstraction.study01.water-guild',
+        },
+      ],
       studies: { 'study.jp-paddy.living-paddy': runtimeStudy },
-      abstractions: {},
+      abstractions: {
+        'abstraction.study01.audit-only': {
+          id: 'abstraction.study01.audit-only',
+          evidenceClaimIds: ['claim.science.rice'],
+          evidence: 'Audit-only evidence.',
+          model: 'Audit-only model.',
+          abstraction: 'Must not be discovered without a matching evidence rule.',
+          confidence: 'HIGH',
+          parameterClass: 'GAMEPLAY_ONLY',
+        },
+        'abstraction.study01.shared-system': {
+          id: 'abstraction.study01.shared-system',
+          evidenceClaimIds: ['claim.science.rice'],
+          evidence: 'Shared environmental and biological evidence.',
+          model: 'The modeled paddy links water and organisms.',
+          abstraction: 'Daily signals compress continuous ecological processes.',
+          confidence: 'MEDIUM',
+          parameterClass: 'GAMEPLAY_ONLY',
+        },
+        'abstraction.study01.water-guild': {
+          id: 'abstraction.study01.water-guild',
+          evidenceClaimIds: ['claim.science.midge-guild'],
+          evidence: 'The paddy guild responds to habitat conditions.',
+          model: 'Water retention supports the modeled guild.',
+          abstraction: 'Population change is aggregated by day.',
+          confidence: 'MEDIUM',
+          parameterClass: 'GAMEPLAY_ONLY',
+        },
+      },
     },
     player: {
       organisms: {
@@ -406,7 +533,11 @@ function contentBundle(): CompiledContentBundle {
     },
     audit: {
       scienceSubjectIds: ['taxon.jp.oryza-sativa', 'taxon.jp-paddy.chironomid-guild'],
-      abstractionIds: ['abstraction.study01.water-guild'],
+      abstractionIds: [
+        'abstraction.study01.audit-only',
+        'abstraction.study01.shared-system',
+        'abstraction.study01.water-guild',
+      ],
       sourceIds: ['source.guild', 'source.rice'],
     },
   };
@@ -527,48 +658,19 @@ function continueReflection(service: RoomApplicationService): void {
   );
 }
 
-function observationEvents(result: ResolveDayResult): readonly DomainEvent[] {
-  const eventHash = 'b'.repeat(64);
-  return [
-    ...result.events,
-    {
-      eventId: `d${result.state.day - 1}-s14-n900`,
-      eventHash,
-      day: result.state.day - 1,
-      stage: 'OBSERVATION_DERIVATION',
-      ordinal: 900,
-      kind: 'OBSERVATION_CANDIDATE',
-      visibility: 'ROLE_CANDIDATE',
-      payload: {
-        role: 'ENVIRONMENTAL',
-        signalId: 'signal.study01.water-trend',
-        cellId: 'cell.study01.c0-r0',
-      },
-    },
-    {
-      eventId: `d${result.state.day - 1}-s14-n901`,
-      eventHash,
-      day: result.state.day - 1,
-      stage: 'OBSERVATION_DERIVATION',
-      ordinal: 901,
-      kind: 'OBSERVATION_CANDIDATE',
-      visibility: 'ROLE_CANDIDATE',
-      payload: {
-        role: 'BIOLOGICAL',
-        signalId: 'signal.study01.guild-population',
-        subjectId: 'group.study01.chironomid',
-        cellId: 'cell.study01.c1-r0',
-      },
-    },
-  ] as readonly DomainEvent[];
+function privateObservationIds(service: RoomApplicationService) {
+  const environmental = service.projection.environmentalPrivate?.readings[0]?.observationId;
+  const biological = service.projection.biologicalPrivate?.observations[0]?.observationId;
+  if (environmental === undefined || biological === undefined) {
+    throw new Error('Expected both role-private observation reports.');
+  }
+  return { environmental, biological };
 }
 
-function resolverWithObservations(
-  state: Readonly<SimulationState>,
-  interventions: Parameters<typeof resolveDay>[1],
-): ResolveDayResult {
-  const result = resolveDay(state, interventions);
-  return { ...result, events: observationEvents(result) };
+function hypothesisStatus(service: RoomApplicationService, text: string) {
+  return [...service.projection.notebook.hypotheses.values()].find(
+    (hypothesis) => hypothesis.text === text,
+  )?.status;
 }
 
 function encodedRoleViews(state: TerrariumRoomState) {
@@ -796,6 +898,205 @@ describe('RoomApplicationService', () => {
     ).not.toThrow();
   });
 
+  it('keeps only rendered observation evidence traces outside both wire views', () => {
+    const bundle = contentBundle();
+    const runtimeStudy = bundle.runtime.studies['study.jp-paddy.living-paddy'];
+    if (runtimeStudy === undefined) throw new Error('Missing fixture study.');
+    const resolved = resolveDay(
+      createSimulation(
+        runtimeStudy.simulationContent,
+        runtimeStudy.initialWorld,
+        '0123456789abcdef0123456789abcdef',
+      ),
+      [],
+    );
+    const rejectedCandidates: readonly DomainEvent[] = [
+      {
+        eventId: 'd1-s14-n900',
+        eventHash: 'b'.repeat(64),
+        day: 1,
+        stage: 'OBSERVATION_DERIVATION',
+        ordinal: 900,
+        kind: 'OBSERVATION_CANDIDATE',
+        visibility: 'ROLE_CANDIDATE',
+        payload: {
+          role: 'ENVIRONMENTAL',
+          signalId: 'signal.study01.guild-population',
+        },
+      },
+      {
+        eventId: 'd1-s14-n901',
+        eventHash: 'c'.repeat(64),
+        day: 1,
+        stage: 'OBSERVATION_DERIVATION',
+        ordinal: 901,
+        kind: 'OBSERVATION_CANDIDATE',
+        visibility: 'ROLE_CANDIDATE',
+        payload: { role: 'ENVIRONMENTAL', signalId: 'signal.study01.unknown' },
+      },
+      {
+        eventId: 'd1-s14-n902',
+        eventHash: 'd'.repeat(64),
+        day: 1,
+        stage: 'OBSERVATION_DERIVATION',
+        ordinal: 902,
+        kind: 'OBSERVATION_CANDIDATE',
+        visibility: 'INTERNAL',
+        payload: { role: 'ENVIRONMENTAL', signalId: 'signal.study01.water-trend' },
+      },
+    ];
+    const result: ResolveDayResult = {
+      ...resolved,
+      events: [...resolved.events, ...rejectedCandidates],
+    };
+
+    const artifacts = new ProjectionBuilder(bundle).buildResolutionArtifacts(result);
+    expect(
+      [...artifacts.observationEvidenceTrace]
+        .map(({ observationId, signalId }) => ({ observationId, signalId }))
+        .sort((left, right) => left.observationId.localeCompare(right.observationId)),
+    ).toEqual(
+      [
+        ...artifacts.environmentalReadings.map(({ observationId }) => ({
+          observationId,
+          signalId: 'signal.study01.water-trend',
+        })),
+        ...artifacts.biologicalObservations.map(({ observationId }) => ({
+          observationId,
+          signalId: 'signal.study01.guild-population',
+        })),
+      ].sort((left, right) => left.observationId.localeCompare(right.observationId)),
+    );
+    expect(
+      artifacts.observationEvidenceTrace.map(({ observationId }) => observationId),
+    ).not.toEqual(expect.arrayContaining(['d1-s14-n900', 'd1-s14-n901', 'd1-s14-n902']));
+
+    const service = createService({ bundle });
+    startObserving(service);
+    advanceToWatching(service);
+    const serialized = JSON.stringify(service.projection.toJSON());
+    expect(serialized).not.toContain('signal.study01.water-trend');
+    expect(serialized).not.toContain('signal.study01.guild-population');
+  });
+
+  it('discovers canonical relationships for create-before-share with thresholds and exact tags', () => {
+    const service = createService();
+    startObserving(service);
+    const waterHypothesis = 'Water and guild signals may support one relationship.';
+    const guildHypothesis = 'The guild signal may strongly support its relationship.';
+    const mismatchedHypothesis = 'A prefix-like tag must not match.';
+    for (const [text, tags] of [
+      [waterHypothesis, ['water-supports-guild']],
+      [guildHypothesis, ['guild-observed']],
+      [mismatchedHypothesis, ['guild-observed-extra']],
+    ] as const) {
+      expect(
+        execute(service, 'SEAT_A', 'notebook.hypothesis.create', { text, tags }).accepted,
+      ).toBe(true);
+    }
+    advanceToWatching(service);
+    completePlayback(service);
+    const observationIds = privateObservationIds(service);
+
+    const beforeCrossRoleShare = service.projection.revision;
+    const crossRoleShare = execute(service, 'SEAT_B', 'notebook.observation.share', {
+      observationId: observationIds.environmental,
+    });
+    expect(errorCode(crossRoleShare)).toBe('CONTENT_NOT_VISIBLE');
+    expect(service.projection.revision).toBe(beforeCrossRoleShare);
+
+    expect(
+      execute(service, 'SEAT_A', 'notebook.observation.share', {
+        observationId: observationIds.environmental,
+      }).accepted,
+    ).toBe(true);
+    expect(hypothesisStatus(service, waterHypothesis)).toBe('INSUFFICIENT');
+    expect(hypothesisStatus(service, guildHypothesis)).toBe('INSUFFICIENT');
+    expect([...service.projection.notebook.discoveredRelationshipIds]).toEqual([]);
+
+    const biologicalShare = command(
+      'notebook.observation.share',
+      service.projection.revision,
+      { observationId: observationIds.biological },
+      nextCommandId(),
+    );
+    const shared = service.execute('SEAT_B', biologicalShare);
+    const revisionAfterShare = service.projection.revision;
+    const duplicateReplay = service.execute('SEAT_B', biologicalShare);
+    const repeatedShare = execute(service, 'SEAT_B', 'notebook.observation.share', {
+      observationId: observationIds.biological,
+    });
+    expect(shared.accepted).toBe(true);
+    expect(duplicateReplay.response).toEqual(shared.response);
+    expect(duplicateReplay.projection).toBeUndefined();
+    expect(repeatedShare.accepted).toBe(true);
+    expect(repeatedShare.projection).toBeUndefined();
+    expect(service.projection.revision).toBe(revisionAfterShare);
+    expect(hypothesisStatus(service, waterHypothesis)).toBe('SUPPORTED');
+    expect(hypothesisStatus(service, guildHypothesis)).toBe('STRONGLY_SUPPORTED');
+    expect(hypothesisStatus(service, mismatchedHypothesis)).toBe('INSUFFICIENT');
+    expect([...service.projection.notebook.discoveredRelationshipIds]).toEqual([
+      'abstraction.study01.shared-system',
+      'abstraction.study01.water-guild',
+    ]);
+    expect([...service.projection.notebook.discoveredRelationshipIds]).not.toContain(
+      'abstraction.study01.audit-only',
+    );
+  });
+
+  it('evaluates share-before-create and carries only traceable abstractions to the final outcome', () => {
+    const bundle = contentBundle();
+    const service = createService({ bundle });
+    startObserving(service);
+    advanceToWatching(service);
+    completePlayback(service);
+    const observationIds = privateObservationIds(service);
+
+    expect(
+      execute(service, 'SEAT_B', 'notebook.observation.share', {
+        observationId: observationIds.biological,
+      }).accepted,
+    ).toBe(true);
+    expect(
+      execute(service, 'SEAT_A', 'notebook.observation.share', {
+        observationId: observationIds.environmental,
+      }).accepted,
+    ).toBe(true);
+    expect([...service.projection.notebook.discoveredRelationshipIds]).toEqual([]);
+
+    const text = 'Shared signals may reveal the water-guild relationship.';
+    expect(
+      execute(service, 'SEAT_B', 'notebook.hypothesis.create', {
+        text,
+        tags: ['water-supports-guild'],
+      }).accepted,
+    ).toBe(true);
+    expect(hypothesisStatus(service, text)).toBe('SUPPORTED');
+    const evidenceRule = bundle.runtime.studies['study.jp-paddy.living-paddy']?.evidenceRules.find(
+      (candidate) => candidate.hypothesisTag === 'water-supports-guild',
+    );
+    if (evidenceRule === undefined) throw new Error('Missing fixture evidence rule.');
+    expect([...service.projection.notebook.discoveredRelationshipIds]).toEqual(
+      [...evidenceRule.abstractionIds].sort(),
+    );
+
+    continueReflection(service);
+    for (let remainingDays = 2; remainingDays <= 3; remainingDays += 1) {
+      advanceToWatching(service);
+      completePlayback(service);
+      continueReflection(service);
+    }
+    expect(service.phase).toBe('COMPLETED');
+    expect([...service.projection.outcome.abstractionIds]).toEqual(
+      [...evidenceRule.abstractionIds].sort(),
+    );
+    expect([...service.projection.outcome.abstractionIds]).not.toContain(
+      'abstraction.study01.audit-only',
+    );
+    expect([...service.projection.outcome.reasonIds]).not.toEqual([]);
+    expect([...service.projection.outcome.sourceIds]).not.toEqual([]);
+  });
+
   it('serializes concurrent role and advance commands without double resolution', () => {
     const resolve = vi.fn(resolveDay);
     const seatLocked = vi.fn(() => true);
@@ -852,7 +1153,7 @@ describe('RoomApplicationService', () => {
   });
 
   it('builds complete encoded role views without cross-role or HOLD identity leakage', () => {
-    const service = createService({ resolve: resolverWithObservations });
+    const service = createService();
     const roomState = service.projection;
     const environmentalRoot = roomState.environmentalPrivate;
     const biologicalRoot = roomState.biologicalPrivate;
@@ -898,6 +1199,8 @@ describe('RoomApplicationService', () => {
     expect(bytesContain(environmental.bytes, BIOLOGICAL_REPORT_TEXT)).toBe(false);
     expect(bytesContain(biological.bytes, ENVIRONMENTAL_REPORT_TEXT)).toBe(false);
     for (const encoded of [environmental, biological]) {
+      expect(bytesContain(encoded.bytes, 'signal.study01.water-trend')).toBe(false);
+      expect(bytesContain(encoded.bytes, 'signal.study01.guild-population')).toBe(false);
       expect(bytesContain(encoded.bytes, HELD_SCIENTIFIC_NAME)).toBe(false);
       expect(bytesContain(encoded.bytes, 'taxon.jp-paddy.chironomid-guild')).toBe(false);
       expect(JSON.stringify(encoded.decoded.toJSON())).not.toContain(HELD_SCIENTIFIC_NAME);
@@ -905,7 +1208,7 @@ describe('RoomApplicationService', () => {
   });
 
   it('preserves seat, role and projection across reconnect and applies final-leave policy', () => {
-    const service = createService({ resolve: resolverWithObservations });
+    const service = createService();
     startObserving(service);
     advanceToWatching(service);
     const privateBefore = service.projection.environmentalPrivate?.toJSON();

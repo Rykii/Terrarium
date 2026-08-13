@@ -16,6 +16,7 @@ import {
   resolveDay,
   type AcceptedIntervention,
   type ResolveDayResult,
+  type SignalId,
   type SimulationSeed,
   type SimulationState,
 } from '@terrarium/simulation-core';
@@ -59,6 +60,8 @@ interface ApplicationModel {
   readonly pendingInterventions: Map<string, PendingInterventionProjectionSource>;
   readonly hypotheses: Map<string, HypothesisProjectionSource>;
   readonly sharedObservations: Map<string, SharedObservationProjection>;
+  readonly observationSignalIds: Map<string, SignalId>;
+  readonly sharedSignalIds: Set<SignalId>;
   readonly discoveredRelationshipIds: Set<string>;
   environmentalReadings: ResolutionProjectionArtifacts['environmentalReadings'];
   biologicalObservations: ResolutionProjectionArtifacts['biologicalObservations'];
@@ -161,6 +164,8 @@ function cloneModel(model: ApplicationModel): ApplicationModel {
     pendingInterventions: new Map(model.pendingInterventions),
     hypotheses: new Map(model.hypotheses),
     sharedObservations: new Map(model.sharedObservations),
+    observationSignalIds: new Map(model.observationSignalIds),
+    sharedSignalIds: new Set(model.sharedSignalIds),
     discoveredRelationshipIds: new Set(model.discoveredRelationshipIds),
     environmentalReadings: model.environmentalReadings,
     biologicalObservations: model.biologicalObservations,
@@ -256,6 +261,8 @@ export class RoomApplicationService {
       pendingInterventions: new Map(),
       hypotheses: new Map(),
       sharedObservations: new Map(),
+      observationSignalIds: new Map(),
+      sharedSignalIds: new Set(),
       discoveredRelationshipIds: new Set(),
       environmentalReadings: [],
       biologicalObservations: [],
@@ -554,6 +561,7 @@ export class RoomApplicationService {
           createdDay: draft.simulationState.day,
           status: 'INSUFFICIENT',
         });
+        this.#evaluateEvidence(draft);
         return undefined;
       }
       case 'notebook.observation.share': {
@@ -575,6 +583,10 @@ export class RoomApplicationService {
             false,
           );
         }
+        const signalId = draft.observationSignalIds.get(source.observationId);
+        if (signalId === undefined) {
+          throw new TypeError('A visible observation is missing its internal evidence trace.');
+        }
         draft.sharedObservations.set(source.observationId, {
           observationId: source.observationId,
           sharedBySeatId: seatId,
@@ -583,6 +595,8 @@ export class RoomApplicationService {
           trend: source.trend,
           text: source.text,
         });
+        draft.sharedSignalIds.add(signalId);
+        this.#evaluateEvidence(draft);
         return undefined;
       }
       case 'intervention.propose': {
@@ -753,6 +767,10 @@ export class RoomApplicationService {
     draft.pendingInterventions.clear();
     draft.environmentalReadings = artifacts.environmentalReadings;
     draft.biologicalObservations = artifacts.biologicalObservations;
+    draft.observationSignalIds.clear();
+    for (const trace of artifacts.observationEvidenceTrace) {
+      draft.observationSignalIds.set(trace.observationId, trace.signalId);
+    }
     draft.playbackId = artifacts.playbackId;
     draft.playbackDay = artifacts.playbackDay;
     draft.playbackStatus = 'READY';
@@ -760,6 +778,26 @@ export class RoomApplicationService {
     for (const participant of draft.participants.values()) {
       participant.watchComplete = false;
       participant.continueReady = false;
+    }
+  }
+
+  #evaluateEvidence(draft: ApplicationModel): void {
+    for (const [hypothesisId, hypothesis] of draft.hypotheses) {
+      let status = hypothesis.status;
+      for (const rule of this.#runtimeStudy.evidenceRules) {
+        if (!hypothesis.tags.includes(rule.hypothesisTag)) continue;
+        const independentSignals = new Set(
+          rule.signalIds.filter((signalId) => draft.sharedSignalIds.has(signalId)),
+        );
+        if (independentSignals.size < rule.minimumIndependentSignals) continue;
+        status = rule.outcome;
+        for (const abstractionId of rule.abstractionIds) {
+          draft.discoveredRelationshipIds.add(abstractionId);
+        }
+      }
+      if (status !== hypothesis.status) {
+        draft.hypotheses.set(hypothesisId, { ...hypothesis, status });
+      }
     }
   }
 

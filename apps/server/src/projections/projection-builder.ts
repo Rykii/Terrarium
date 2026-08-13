@@ -38,7 +38,12 @@ import {
   type SharedObservationProjection,
   type StudyOutcome,
 } from '@terrarium/game-protocol';
-import type { DomainEvent, ResolveDayResult, SimulationState } from '@terrarium/simulation-core';
+import type {
+  DomainEvent,
+  ResolveDayResult,
+  SignalId,
+  SimulationState,
+} from '@terrarium/simulation-core';
 
 const WETNESS_BANDS = new Set(['DRY', 'DAMP', 'WET', 'FLOODED']);
 const LIGHT_BANDS = new Set(['SHADED', 'MIXED', 'BRIGHT']);
@@ -69,9 +74,15 @@ export type HypothesisProjectionSource = Readonly<{
   status: EvidenceStatus;
 }>;
 
+export type ObservationEvidenceTrace = Readonly<{
+  observationId: string;
+  signalId: SignalId;
+}>;
+
 export interface ResolutionProjectionArtifacts {
   readonly environmentalReadings: readonly EnvironmentalReading[];
   readonly biologicalObservations: readonly BiologicalObservation[];
+  readonly observationEvidenceTrace: readonly ObservationEvidenceTrace[];
   readonly playbackEvents: readonly PlaybackEvent[];
   readonly playbackId: string;
   readonly playbackDay: number;
@@ -318,6 +329,7 @@ export class ProjectionBuilder {
   buildResolutionArtifacts(result: ResolveDayResult): ResolutionProjectionArtifacts {
     const environmentalReadings: EnvironmentalReading[] = [];
     const biologicalObservations: BiologicalObservation[] = [];
+    const observationEvidenceTrace: ObservationEvidenceTrace[] = [];
     const templatesBySignalId = new Map(
       this.#runtimeStudy.observationTemplates.map((template) => [template.signalId, template]),
     );
@@ -327,7 +339,7 @@ export class ProjectionBuilder {
     const cellIds = new Set<string>(result.state.world.cells.map((cell) => cell.cellId));
 
     for (const event of result.events) {
-      if (event.kind !== 'OBSERVATION_CANDIDATE') continue;
+      if (event.kind !== 'OBSERVATION_CANDIDATE' || event.visibility !== 'ROLE_CANDIDATE') continue;
       const template = templatesBySignalId.get(event.payload.signalId);
       if (template === undefined || template.role !== event.payload.role) continue;
       const cellId =
@@ -381,6 +393,10 @@ export class ProjectionBuilder {
           ),
         });
       }
+      observationEvidenceTrace.push({
+        observationId: event.eventId,
+        signalId: event.payload.signalId,
+      });
     }
 
     const playbackEvents = result.events
@@ -395,6 +411,7 @@ export class ProjectionBuilder {
     return Object.freeze({
       environmentalReadings: Object.freeze(environmentalReadings),
       biologicalObservations: Object.freeze(biologicalObservations),
+      observationEvidenceTrace: Object.freeze(observationEvidenceTrace),
       playbackEvents: Object.freeze(playbackEvents),
       playbackId: `playback.day.${playbackDay}`,
       playbackDay,
