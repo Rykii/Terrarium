@@ -6,6 +6,8 @@ import {
   type TerrariumRoomStateProjection,
 } from '@terrarium/game-protocol/client';
 
+import { installAutomaticReconnectDecoderReset } from './automatic-reconnect';
+
 export interface RoomConnection {
   readonly state: TerrariumRoomStateProjection;
   readonly reconnectionToken: string;
@@ -44,7 +46,11 @@ function toSdkSeatReservation(reservation: SeatReservationV1): SeatReservation {
 }
 
 class SdkRoomConnection implements RoomConnection {
-  constructor(private readonly room: SdkRoom) {}
+  readonly #removeAutomaticReconnectDecoderReset: () => void;
+
+  constructor(private readonly room: SdkRoom) {
+    this.#removeAutomaticReconnectDecoderReset = installAutomaticReconnectDecoderReset(room);
+  }
 
   get state(): TerrariumRoomStateProjection {
     return this.room.state;
@@ -93,10 +99,12 @@ class SdkRoomConnection implements RoomConnection {
   }
 
   async leave(): Promise<void> {
+    this.#removeAutomaticReconnectDecoderReset();
     await this.room.leave(true);
   }
 
   async disposeForReplacement(): Promise<void> {
+    this.#removeAutomaticReconnectDecoderReset();
     this.room.reconnection.enabled = false;
     await this.room.leave(false);
   }
