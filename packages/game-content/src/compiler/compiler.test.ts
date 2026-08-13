@@ -1,0 +1,565 @@
+/// <reference types="node" />
+
+import { readFileSync } from 'node:fs';
+
+import { scienceDataDocumentsSchema, type ScienceDataDocuments } from '@terrarium/science-data';
+import { createSimulation } from '@terrarium/simulation-core';
+import { describe, expect, it } from 'vitest';
+
+import { playableEntityDefinitionSchema } from '../schemas/index.js';
+import { compileGameContent } from './compile.js';
+import type { ContentDiagnosticCode } from './diagnostics.js';
+import type { GameContentCompilerInput } from './types.js';
+
+function readScienceJson(relativeUrl: string): unknown {
+  return JSON.parse(readFileSync(new URL(relativeUrl, import.meta.url), 'utf8')) as unknown;
+}
+
+function scienceFixture(): ScienceDataDocuments {
+  return scienceDataDocumentsSchema.parse({
+    sources: readScienceJson('../../../science-data/evidence/sources.json'),
+    claims: readScienceJson('../../../science-data/evidence/claims.json'),
+    taxonomy: readScienceJson('../../../science-data/taxonomy/taxa.json'),
+    geography: readScienceJson('../../../science-data/geography/geography.json'),
+    habitat: readScienceJson('../../../science-data/habitat/habitats.json'),
+    diet: readScienceJson('../../../science-data/diet/diet.json'),
+    interactions: readScienceJson('../../../science-data/interactions/interactions.json'),
+  });
+}
+
+function cellsFixture(): readonly unknown[] {
+  return Array.from({ length: 49 }, (_, index) => {
+    const column = index % 7;
+    const row = Math.floor(index / 7);
+    return {
+      cellId: `cell.study01.c${column}-r${row}`,
+      coordinate: { column, row },
+      terrain: index === 0 ? 'RICE' : 'SHALLOW_WATER',
+      environment: [
+        {
+          variableId: 'environment.study01.water',
+          value: { value: 0.6, unit: 'ratio' },
+        },
+      ],
+    };
+  });
+}
+
+function compilerFixture(): GameContentCompilerInput {
+  return {
+    generatedAt: '2026-08-13T12:00:00.000Z',
+    scienceData: scienceFixture(),
+    sources: {
+      manifest: {
+        file: 'content/manifest.json',
+        value: {
+          schemaVersion: 1,
+          contentVersion: 'phase0.1',
+          engineContractVersion: 1,
+          studyId: 'study.jp-paddy.living-paddy',
+          observationDays: 4,
+          advanceCount: 3,
+          interventionCapacityPerRolePerDay: 2,
+          reconnectGraceSeconds: 120,
+          roleBinding: 'LOCK_ON_FIRST_SELECTION',
+          durableSaveResume: false,
+        },
+      },
+      entities: [
+        {
+          file: 'content/entities/rice.json',
+          value: {
+            schemaVersion: 1,
+            contentId: 'organism.jp-paddy.rice',
+            rosterSlotId: 'slot.jp-paddy.rice',
+            entityKind: 'species',
+            scienceSubjectId: 'taxon.jp.oryza-sativa',
+            science: {
+              claimIds: ['claim.science.rice-paddy-habitat'],
+              playerFacts: [
+                {
+                  text: '水稻构成浅水水田的生产者结构。',
+                  claimIds: ['claim.science.rice-paddy-habitat'],
+                },
+              ],
+              limitations: ['游戏中的生长速度不是田间系数。'],
+            },
+            gameplay: {
+              role: 'PRODUCER',
+              parameters: {
+                growth: {
+                  quantity: { value: 0.1, unit: 'ratio' },
+                  classification: 'GAMEPLAY_ONLY',
+                  rationale: 'Makes a short Study legible.',
+                },
+              },
+            },
+          },
+        },
+        {
+          file: 'content/entities/chironomid-proxy.json',
+          value: {
+            schemaVersion: 1,
+            contentId: 'organism.jp-paddy.chironomid-proxy',
+            rosterSlotId: 'slot.jp-paddy.chironomid',
+            entityKind: 'functional_group',
+            scienceSubjectId: 'taxon.jp-paddy.chironomid-guild',
+            science: {
+              claimIds: [
+                'claim.science.midge-paddy-functional-group',
+                'claim.science.model-chironomid-spider-subsidy',
+              ],
+              playerFacts: [
+                {
+                  text: '水田摇蚊功能群会响应水田保水状态。',
+                  claimIds: ['claim.science.midge-paddy-functional-group'],
+                },
+              ],
+              limitations: ['只表示功能群，不表示任何候选种。'],
+            },
+            gameplay: {
+              role: 'AQUATIC_INSECT_GUILD',
+              parameters: {
+                emergence: {
+                  quantity: { value: 0.125, unit: 'ratio' },
+                  classification: 'GAMEPLAY_ONLY',
+                  rationale: 'Compresses emergence into the Study timescale.',
+                },
+              },
+            },
+            proxyUsage: {
+              allowedStudyIds: ['study.jp-paddy.living-paddy'],
+            },
+          },
+        },
+      ],
+      interactions: [
+        {
+          file: 'content/interactions/water-guild.json',
+          value: {
+            id: 'interaction.study01.water-guild',
+            actorContentId: 'organism.jp-paddy.rice',
+            targetContentId: 'organism.jp-paddy.chironomid-proxy',
+            kind: 'HABITAT_DEPENDENCY',
+            evidenceClaimIds: ['claim.science.midge-paddy-functional-group'],
+            rule: {
+              trigger: {
+                kind: 'COMPARE',
+                operator: 'GTE',
+                left: {
+                  kind: 'ENVIRONMENT',
+                  variableId: 'environment.study01.water',
+                  scope: 'WORLD_AVERAGE',
+                },
+                right: { kind: 'CONSTANT', quantity: { value: 0.5, unit: 'ratio' } },
+              },
+              effect: [
+                {
+                  kind: 'CHANGE_POPULATION',
+                  contentId: 'organism.jp-paddy.chironomid-proxy',
+                  target: 'ALL_GROUPS',
+                  delta: { value: 0.1, unit: 'population_milli' },
+                },
+              ],
+              delayDays: 0,
+              priority: 10,
+            },
+            abstractionId: 'abstraction.study01.water-guild',
+          },
+        },
+      ],
+      studies: [
+        {
+          file: 'content/studies/study-01.json',
+          value: {
+            id: 'study.jp-paddy.living-paddy',
+            title: 'Living Paddy',
+            researchQuestion: 'Can this miniature paddy remain stable?',
+            observationPeriodDays: 4,
+            roster: [
+              {
+                slotId: 'slot.jp-paddy.rice',
+                entityContentId: 'organism.jp-paddy.rice',
+                initialGroupId: 'group.study01.rice',
+                initialCellId: 'cell.study01.c0-r0',
+                initialPopulation: { value: 2, unit: 'population_milli' },
+                allowed: true,
+              },
+              {
+                slotId: 'slot.jp-paddy.chironomid',
+                entityContentId: 'organism.jp-paddy.chironomid-proxy',
+                initialGroupId: 'group.study01.chironomid',
+                initialCellId: 'cell.study01.c1-r0',
+                initialPopulation: { value: 5, unit: 'population_milli' },
+                allowed: true,
+              },
+            ],
+            grid: {
+              layout: 'HEX_ODD_R',
+              width: 7,
+              height: 7,
+              cells: cellsFixture(),
+            },
+            initialEnvironment: {
+              variables: [
+                {
+                  variableId: 'environment.study01.water',
+                  unit: 'ratio',
+                  minimum: { value: 0, unit: 'ratio' },
+                  maximum: { value: 1, unit: 'ratio' },
+                  bands: [
+                    { band: 'DRY', maximumInclusive: { value: 0.3, unit: 'ratio' } },
+                    { band: 'WET', maximumInclusive: { value: 1, unit: 'ratio' } },
+                  ],
+                },
+              ],
+            },
+            simulationRules: {
+              environmentProgressions: [
+                {
+                  ruleId: 'rule.study01.water-loss',
+                  variableId: 'environment.study01.water',
+                  targetCellIds: ['cell.study01.c0-r0'],
+                  deltaPerDay: { value: -0.05, unit: 'ratio' },
+                },
+              ],
+              populationProgressions: [
+                {
+                  ruleId: 'rule.study01.guild-growth',
+                  stage: 'REPRODUCTION',
+                  targetContentId: 'organism.jp-paddy.chironomid-proxy',
+                  magnitudePerDay: { value: 0.1, unit: 'population_milli' },
+                  minimumPopulation: { value: 0, unit: 'population_milli' },
+                  maximumPopulation: { value: 20, unit: 'population_milli' },
+                },
+              ],
+            },
+            interventions: [
+              {
+                id: 'intervention-type.study01.retain-water',
+                role: 'ENVIRONMENTAL',
+                target: 'HEX',
+                capacityCost: 1,
+                parameters: [
+                  {
+                    id: 'parameter.study01.water-delta',
+                    label: 'Water retained',
+                    minimum: { value: 0.05, unit: 'ratio' },
+                    maximum: { value: 0.2, unit: 'ratio' },
+                    step: { value: 0.05, unit: 'ratio' },
+                  },
+                ],
+                validationRule: { kind: 'ALWAYS' },
+                modelEffects: [
+                  {
+                    kind: 'CHANGE_ENVIRONMENT',
+                    variableId: 'environment.study01.water',
+                    target: 'SELECTED_HEX',
+                    delta: { value: 0.1, unit: 'ratio' },
+                  },
+                ],
+                playerText: 'Retain shallow water in one hex.',
+              },
+            ],
+            constraints: [],
+            outcomeRules: [
+              {
+                id: 'outcome-rule.study01.inconclusive',
+                outcome: 'INCONCLUSIVE',
+                terminal: true,
+                priority: 100,
+                when: { kind: 'ALWAYS' },
+                reasonIds: ['reason.study01.period-complete'],
+              },
+            ],
+            observationTemplateIds: ['observation.study01.guild-trend'],
+            evidenceRuleIds: ['evidence-rule.study01.water-guild'],
+          },
+        },
+      ],
+      observations: [
+        {
+          file: 'content/observations/guild-trend.json',
+          value: {
+            id: 'observation.study01.guild-trend',
+            role: 'BIOLOGICAL',
+            trigger: { kind: 'ALWAYS' },
+            salience: 500,
+            cooldownDays: 1,
+            signalId: 'signal.study01.guild-trend',
+            presentation: {
+              qualitativeText: '水田摇蚊功能群的活动正在变化。',
+              trend: 'RISING',
+              precision: 'QUALITATIVE',
+            },
+            publicClaimIds: ['claim.science.midge-paddy-functional-group'],
+          },
+        },
+      ],
+      evidenceRules: [
+        {
+          file: 'content/evidence/water-guild.json',
+          value: {
+            id: 'evidence-rule.study01.water-guild',
+            hypothesisTag: 'water-supports-guild',
+            signalIds: ['signal.study01.guild-trend'],
+            outcome: 'SUPPORTED',
+            minimumIndependentSignals: 1,
+          },
+        },
+      ],
+      abstractions: [
+        {
+          file: 'content/abstractions/water-guild.json',
+          value: {
+            id: 'abstraction.study01.water-guild',
+            evidenceClaimIds: [
+              'claim.science.midge-paddy-functional-group',
+              'claim.science.model-chironomid-spider-subsidy',
+            ],
+            evidence: 'Field evidence supports a paddy chironomid functional group.',
+            model: 'Retained water increases a modeled guild population.',
+            abstraction: 'Daily fixed-point changes compress continuous emergence.',
+            confidence: 'MEDIUM',
+            parameterClass: 'GAMEPLAY_ONLY',
+          },
+        },
+      ],
+    },
+  };
+}
+
+function mutableSourceValue(
+  input: GameContentCompilerInput,
+  kind: keyof GameContentCompilerInput['sources'],
+  index = 0,
+): Record<string, unknown> {
+  const sources = input.sources[kind];
+  const source = Array.isArray(sources) ? sources[index] : sources;
+  if (source === undefined) throw new Error(`Missing fixture source ${kind}[${index}].`);
+  return source.value as Record<string, unknown>;
+}
+
+function expectFailureCode(input: GameContentCompilerInput, code: ContentDiagnosticCode): void {
+  const result = compileGameContent(input);
+  expect(result.success).toBe(false);
+  if (result.success) return;
+  expect(result.diagnostics.some((diagnostic) => diagnostic.code === code)).toBe(true);
+}
+
+describe('game content compiler', () => {
+  it('produces identical canonical UTF-8 bytes and hash for semantically identical input', () => {
+    const first = compileGameContent(compilerFixture());
+    const original = compilerFixture();
+    const reordered: GameContentCompilerInput = {
+      ...original,
+      generatedAt: '2026-08-14T12:00:00.000Z',
+      sources: {
+        ...original.sources,
+        entities: [...original.sources.entities].reverse(),
+      },
+    };
+    const second = compileGameContent(reordered);
+
+    expect(first.success).toBe(true);
+    expect(second.success).toBe(true);
+    if (!first.success || !second.success) return;
+    expect(first.canonicalBytes).toEqual(second.canonicalBytes);
+    expect(first.contentHash).toBe(second.contentHash);
+    expect(first.contentHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(first.bundle.manifest.contentHash).toBe(first.contentHash);
+    expect(
+      first.bundle.runtime.studies['study.jp-paddy.living-paddy']?.simulationContent.contentHash,
+    ).toBe(first.contentHash);
+
+    const runtimeStudy = first.bundle.runtime.studies['study.jp-paddy.living-paddy'];
+    if (runtimeStudy === undefined) throw new Error('Missing compiled Study.');
+    expect(() =>
+      createSimulation(
+        runtimeStudy.simulationContent,
+        runtimeStudy.initialWorld,
+        '0123456789abcdef0123456789abcdef',
+      ),
+    ).not.toThrow();
+  });
+
+  it('rejects author-written scientific names and script-shaped expressions', () => {
+    const entity = mutableSourceValue(compilerFixture(), 'entities');
+    entity.scientificName = 'Author supplied name';
+    expect(playableEntityDefinitionSchema.safeParse(entity).success).toBe(false);
+
+    const input = compilerFixture();
+    const interaction = mutableSourceValue(input, 'interactions');
+    const rule = interaction.rule as Record<string, unknown>;
+    rule.trigger = 'population > 0';
+    expectFailureCode(input, 'SCHEMA_INVALID');
+  });
+
+  it.each([
+    {
+      name: 'duplicate canonical content ID',
+      code: 'DUPLICATE_ID' as const,
+      mutate(input: GameContentCompilerInput) {
+        const second = mutableSourceValue(input, 'entities', 1);
+        second.contentId = 'organism.jp-paddy.rice';
+        second.rosterSlotId = 'slot.jp-paddy.rice';
+      },
+    },
+    {
+      name: 'missing reference',
+      code: 'REFERENCE_MISSING' as const,
+      mutate(input: GameContentCompilerInput) {
+        mutableSourceValue(input, 'interactions').targetContentId = 'organism.jp-paddy.missing';
+      },
+    },
+    {
+      name: 'entity/science rank mismatch',
+      code: 'REFERENCE_KIND_MISMATCH' as const,
+      mutate(input: GameContentCompilerInput) {
+        mutableSourceValue(input, 'entities').entityKind = 'functional_group';
+      },
+    },
+    {
+      name: 'recorded Gate rejects a playable subject',
+      code: 'GATE_NOT_APPROVED' as const,
+      mutate(input: GameContentCompilerInput) {
+        const science = input.scienceData as ScienceDataDocuments;
+        const gate = science.taxonomy.taxa[0]!.scienceGate;
+        gate.gateStatus = 'REJECTED';
+        gate.taxonomy = 'REJECTED';
+        gate.playerVisibility = 'HIDDEN';
+      },
+    },
+    {
+      name: 'HOLD proxy without content allowlist',
+      code: 'HOLD_PROXY_POLICY_MISSING' as const,
+      mutate(input: GameContentCompilerInput) {
+        delete mutableSourceValue(input, 'entities', 1).proxyUsage;
+      },
+    },
+    {
+      name: 'HOLD proxy exposes a species-owned claim',
+      code: 'PLAYER_VISIBILITY_VIOLATION' as const,
+      mutate(input: GameContentCompilerInput) {
+        const entity = mutableSourceValue(input, 'entities', 1);
+        const science = entity.science as Record<string, unknown>;
+        science.playerFacts = [
+          {
+            text: 'Unsafe species fact.',
+            claimIds: ['claim.science.rice-paddy-habitat'],
+          },
+        ];
+      },
+    },
+    {
+      name: 'HOLD proxy player text names the held species',
+      code: 'PLAYER_VISIBILITY_VIOLATION' as const,
+      mutate(input: GameContentCompilerInput) {
+        const entity = mutableSourceValue(input, 'entities', 1);
+        const science = entity.science as Record<string, unknown>;
+        science.playerFacts = [
+          {
+            text: 'This proxy is Chironomus kiiensis.',
+            claimIds: ['claim.science.midge-paddy-functional-group'],
+          },
+        ];
+      },
+    },
+    {
+      name: 'LOW claim in player content',
+      code: 'LOW_CONFIDENCE_PUBLIC_CLAIM' as const,
+      mutate(input: GameContentCompilerInput) {
+        const science = input.scienceData as ScienceDataDocuments;
+        const claim = science.claims.claims.find(
+          (candidate) => candidate.id === 'claim.science.midge-paddy-functional-group',
+        )!;
+        claim.confidence = 'LOW';
+      },
+    },
+    {
+      name: 'interaction without abstraction',
+      code: 'ABSTRACTION_MISSING' as const,
+      mutate(input: GameContentCompilerInput) {
+        mutableSourceValue(input, 'interactions').abstractionId = 'abstraction.study01.missing';
+      },
+    },
+    {
+      name: 'unrepresentable authored unit',
+      code: 'UNIT_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        const entity = mutableSourceValue(input, 'entities');
+        const gameplay = entity.gameplay as Record<string, unknown>;
+        const parameters = gameplay.parameters as Record<string, Record<string, unknown>>;
+        const growth = parameters.growth!;
+        growth.quantity = { value: 0.0001, unit: 'ratio' };
+      },
+    },
+    {
+      name: 'ambiguous duplicate source path',
+      code: 'NON_DETERMINISTIC_ORDER' as const,
+      mutate(input: GameContentCompilerInput) {
+        const second = input.sources.entities[1];
+        if (second === undefined) throw new Error('Missing second entity.');
+        Object.assign(second, { file: input.sources.entities[0]!.file });
+      },
+    },
+  ])('reports $name', ({ mutate, code }) => {
+    const input = compilerFixture();
+    mutate(input);
+    expectFailureCode(input, code);
+  });
+
+  it('sorts multi-error diagnostics stably by file, path and code', () => {
+    const input = compilerFixture();
+    mutableSourceValue(input, 'interactions').targetContentId = 'organism.jp-paddy.missing';
+    mutableSourceValue(input, 'interactions').abstractionId = 'abstraction.study01.missing';
+    const first = compileGameContent(input);
+    const second = compileGameContent(structuredClone(input));
+    if (first.success || second.success) throw new Error('Expected invalid fixtures.');
+
+    expect(first.diagnostics).toEqual(second.diagnostics);
+    expect(
+      first.diagnostics.map(({ file, jsonPath, code }) => `${file}|${jsonPath}|${code}`),
+    ).toEqual([
+      'content/interactions/water-guild.json|$.abstractionId|ABSTRACTION_MISSING',
+      'content/interactions/water-guild.json|$.evidenceClaimIds[0]|REFERENCE_KIND_MISMATCH',
+      'content/interactions/water-guild.json|$.targetContentId|REFERENCE_MISSING',
+    ]);
+  });
+
+  it('goldens the structurally cropped HOLD proxy player projection', () => {
+    const input = compilerFixture();
+    const science = input.scienceData as ScienceDataDocuments;
+    const heldCandidate = science.taxonomy.taxa.find(
+      (taxon) => taxon.id === 'taxon.jp.chironomus-kiiensis',
+    )!;
+    const result = compileGameContent(input);
+    if (!result.success) throw new Error(JSON.stringify(result.diagnostics));
+
+    const proxy = result.bundle.player.organisms['organism.jp-paddy.chironomid-proxy'];
+    expect(proxy).toEqual({
+      contentId: 'organism.jp-paddy.chironomid-proxy',
+      rosterSlotId: 'slot.jp-paddy.chironomid',
+      entityKind: 'functional_group',
+      commonName: '水田摇蚊功能群',
+      facts: [
+        {
+          text: '水田摇蚊功能群会响应水田保水状态。',
+          claimIds: ['claim.science.midge-paddy-functional-group'],
+          sourceIds: ['source.ref.ikeshoji-et-al-1980'],
+        },
+      ],
+      sourceIds: ['source.ref.ikeshoji-et-al-1980'],
+    });
+    const encodedPlayer = JSON.stringify(result.bundle.player);
+    expect(proxy).not.toHaveProperty('scientificName');
+    expect(encodedPlayer).not.toContain('scienceSubjectId');
+    expect(encodedPlayer).not.toContain('taxon.jp-paddy.chironomid-guild');
+    expect(encodedPlayer).not.toContain('taxon.jp.chironomus-kiiensis');
+    expect(encodedPlayer).not.toContain(heldCandidate.acceptedScientificName);
+    for (const commonName of Object.values(heldCandidate.commonNames)) {
+      expect(encodedPlayer).not.toContain(commonName);
+    }
+    expect(encodedPlayer).not.toContain('claim.science.model-chironomid-spider-subsidy');
+  });
+});
