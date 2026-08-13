@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   CLIENT_MESSAGE_TYPES,
@@ -31,6 +31,10 @@ function port(projection = projectionFixture()): {
 }
 
 describe('StudyCommandDispatcher', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('builds commands from the current immutable revision', async () => {
     vi.spyOn(globalThis.crypto, 'randomUUID').mockReturnValue(
       '00000000-0000-4000-8000-000000000001',
@@ -67,6 +71,30 @@ describe('StudyCommandDispatcher', () => {
       dispatcher.proposeIntervention({ tool: environmentalTool, targetId: 'cell-6-6' }),
     ).rejects.toThrow('not eligible');
     expect(sent).toHaveLength(1);
+  });
+
+  it('generates unique client domain IDs for proposed interventions', async () => {
+    vi.spyOn(globalThis.crypto, 'randomUUID')
+      .mockReturnValueOnce('00000000-0000-4000-8000-000000000001')
+      .mockReturnValueOnce('00000000-0000-4000-8000-000000000011')
+      .mockReturnValueOnce('00000000-0000-4000-8000-000000000002')
+      .mockReturnValueOnce('00000000-0000-4000-8000-000000000012');
+    const { sent, session } = port();
+    const dispatcher = new StudyCommandDispatcher(session);
+
+    await dispatcher.proposeIntervention({ tool: environmentalTool, targetId: 'cell-0-0' });
+    await dispatcher.proposeIntervention({ tool: environmentalTool, targetId: 'cell-0-0' });
+
+    const interventionIds = sent.map(
+      ([, command]) =>
+        (command as { readonly payload: { readonly interventionId: string } }).payload
+          .interventionId,
+    );
+    expect(interventionIds).toHaveLength(2);
+    for (const interventionId of interventionIds) {
+      expect(interventionId).toMatch(/^intervention\.client\.[0-9a-f-]+$/);
+    }
+    expect(new Set(interventionIds)).toHaveLength(2);
   });
 
   it('refuses intervention commands when phase, presence, role, or capacity gates fail', async () => {

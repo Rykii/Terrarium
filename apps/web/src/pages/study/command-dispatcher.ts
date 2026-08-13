@@ -33,7 +33,7 @@ function commandId(): string {
 }
 
 function interventionId(): string {
-  return `intervention.${commandId()}`;
+  return `intervention.client.${commandId()}`;
 }
 
 export class StudyCommandDispatcher {
