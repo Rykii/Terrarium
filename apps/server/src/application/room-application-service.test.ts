@@ -601,6 +601,36 @@ function bytesContain(bytes: Uint8Array, text: string): boolean {
 }
 
 describe('RoomApplicationService', () => {
+  it('advances revision exactly once for each visible seat lifecycle transition', () => {
+    const service = createService();
+
+    const firstJoin = service.joinSeat('SEAT_A', 'session-a').projection;
+    expect(firstJoin.revision).toBe(1);
+    const secondJoin = service.joinSeat('SEAT_B', 'session-b').projection;
+    expect(secondJoin.revision).toBe(2);
+    expect(secondJoin.participants.has('SEAT_B')).toBe(true);
+
+    const dropped = service.markDropped('SEAT_A', 'session-a');
+    expect(dropped.revision).toBe(3);
+    expect(dropped.peerPresence).toBe('PAUSED_PEER_ABSENT');
+    expect(dropped.participants.get('SEAT_A')?.connection).toBe('RECONNECTING');
+
+    const duplicateDrop = service.markDropped('SEAT_A', 'session-a');
+    expect(duplicateDrop).toBe(dropped);
+    expect(duplicateDrop.revision).toBe(3);
+
+    const reconnected = service.markReconnected('SEAT_A', 'session-a');
+    expect(reconnected.revision).toBe(4);
+    expect(reconnected.peerPresence).toBe('ACTIVE');
+    expect(reconnected.participants.get('SEAT_A')?.connection).toBe('CONNECTED');
+
+    const released = service.finalLeave('SEAT_B', 'session-b');
+    expect(released.releasedUnassignedSecondSeat).toBe(true);
+    expect(released.projection.revision).toBe(5);
+    expect(released.projection.participants.has('SEAT_B')).toBe(false);
+    expect(Number.isSafeInteger(released.projection.revision)).toBe(true);
+  });
+
   it('freezes the lifecycle table through the terminal outcome', () => {
     const service = createService();
     startObserving(service);
@@ -894,8 +924,10 @@ describe('RoomApplicationService', () => {
     expect(service.projection.environmentalPrivate?.toJSON()).toEqual(privateBefore);
     expect(service.projection.peerPresence).toBe('ACTIVE');
 
+    const beforeTerminationRevision = service.projection.revision;
     const terminated = service.finalLeave('SEAT_A', 'session-a');
     expect(terminated).toMatchObject({ terminated: true, releasedUnassignedSecondSeat: false });
+    expect(terminated.projection.revision).toBe(beforeTerminationRevision + 1);
     expect(service.phase).toBe('COMPLETED');
     expect(service.projection.outcome.toJSON()).toMatchObject({
       status: 'FINAL',
@@ -915,10 +947,13 @@ describe('RoomApplicationService', () => {
     expect(
       execute(roleBound, 'SEAT_B', 'session.role.select', { role: 'BIOLOGICAL' }).accepted,
     ).toBe(true);
-    expect(roleBound.finalLeave('SEAT_B', 'session-b')).toMatchObject({
+    const beforeRoleBoundLeaveRevision = roleBound.projection.revision;
+    const roleBoundLeave = roleBound.finalLeave('SEAT_B', 'session-b');
+    expect(roleBoundLeave).toMatchObject({
       terminated: true,
       releasedUnassignedSecondSeat: false,
     });
+    expect(roleBoundLeave.projection.revision).toBe(beforeRoleBoundLeaveRevision + 1);
   });
 });
 

@@ -307,6 +307,7 @@ export class RoomApplicationService {
       processedCommands: new Map(),
     });
     draft.peerPresence = 'ACTIVE';
+    draft.revision += 1;
     const projection = this.#buildProjection(draft);
     this.#model = draft;
     this.#projection = projection;
@@ -320,6 +321,7 @@ export class RoomApplicationService {
     const draftParticipant = this.#participant(draft, seatId);
     draftParticipant.connection = 'RECONNECTING';
     draft.peerPresence = 'PAUSED_PEER_ABSENT';
+    draft.revision += 1;
     const projection = this.#buildProjection(draft);
     this.#model = draft;
     this.#projection = projection;
@@ -331,6 +333,7 @@ export class RoomApplicationService {
     if (participant.connection === 'LEFT') {
       throw new RoomCommandError('NOT_AUTHORIZED', 'This seat can no longer reconnect.', false);
     }
+    if (participant.connection === 'CONNECTED') return this.#projection;
     const draft = cloneModel(this.#model);
     this.#participant(draft, seatId).connection = 'CONNECTED';
     draft.peerPresence = [...draft.participants.values()].some(
@@ -338,6 +341,7 @@ export class RoomApplicationService {
     )
       ? 'PAUSED_PEER_ABSENT'
       : 'ACTIVE';
+    draft.revision += 1;
     const projection = this.#buildProjection(draft);
     this.#model = draft;
     this.#projection = projection;
@@ -359,8 +363,8 @@ export class RoomApplicationService {
       draft.phase = 'COMPLETED';
       draft.peerPresence = 'PAUSED_PEER_ABSENT';
       if (!alreadyCompleted) draft.terminationReason = 'OBSERVER_LEFT';
-      draft.revision += 1;
     }
+    draft.revision += 1;
 
     const projection = this.#buildProjection(draft);
     this.#model = draft;
