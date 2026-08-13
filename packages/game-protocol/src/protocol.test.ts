@@ -15,8 +15,10 @@ import {
   completeWatchCommandSchema,
   createHypothesisCommandSchema,
   createExperimentRequestSchema,
+  createExperimentResponseDataSchema,
   createExperimentSuccessSchema,
   joinExperimentRequestSchema,
+  joinExperimentResponseDataSchema,
   joinExperimentSuccessSchema,
   liveConnectionContractV1Schema,
   liveReconnectionTokenSchema,
@@ -38,6 +40,22 @@ const reservation = {
   processId: 'process-a',
 };
 
+const createResponseData = {
+  experimentId: 'experiment-a',
+  seatId: 'SEAT_A',
+  inviteCode: 'ABC123',
+  inviteUrl: 'https://terrarium.test/invitations/ABC123',
+  seatReservation: reservation,
+  reservationExpiresAt: '2026-08-13T12:00:00Z',
+} as const;
+
+const joinResponseData = {
+  experimentId: 'experiment-a',
+  seatId: 'SEAT_B',
+  seatReservation: reservation,
+  reservationExpiresAt: '2026-08-13T12:00:00Z',
+} as const;
+
 describe('HTTP protocol v1', () => {
   it('parses the exact create request and immutable success response', () => {
     const request = createExperimentRequestSchema.parse({
@@ -49,13 +67,7 @@ describe('HTTP protocol v1', () => {
     const response = createExperimentSuccessSchema.parse({
       ok: true,
       protocolVersion: PROTOCOL_VERSION,
-      data: {
-        experimentId: 'experiment-a',
-        inviteCode: 'ABC123',
-        inviteUrl: 'https://terrarium.test/invitations/ABC123',
-        seatReservation: reservation,
-        reservationExpiresAt: '2026-08-13T12:00:00Z',
-      },
+      data: createResponseData,
     });
 
     expect(request).toEqual({
@@ -66,6 +78,19 @@ describe('HTTP protocol v1', () => {
     });
     expect(Object.isFrozen(response)).toBe(true);
     expect(Object.isFrozen(response.data)).toBe(true);
+  });
+
+  it.each([
+    ['create', createExperimentResponseDataSchema, createResponseData],
+    ['join', joinExperimentResponseDataSchema, joinResponseData],
+  ] as const)('requires an exact server-issued seat identity in %s data', (_name, schema, data) => {
+    expect(schema.parse(data).seatId).toBe(data.seatId);
+
+    const missingSeatId: Record<string, unknown> = { ...data };
+    delete missingSeatId.seatId;
+    expect(schema.safeParse(missingSeatId).success).toBe(false);
+    expect(schema.safeParse({ ...data, seatId: 'SEAT_C' }).success).toBe(false);
+    expect(schema.safeParse({ ...data, unknownField: true }).success).toBe(false);
   });
 
   it.each([
@@ -104,13 +129,9 @@ describe('HTTP protocol v1', () => {
       joinExperimentSuccessSchema.parse({
         ok: true,
         protocolVersion: 1,
-        data: {
-          experimentId: 'experiment-a',
-          seatReservation: reservation,
-          reservationExpiresAt: '2026-08-13T12:00:00Z',
-        },
+        data: joinResponseData,
       }),
-    ).toMatchObject({ data: { experimentId: 'experiment-a' } });
+    ).toMatchObject({ data: { experimentId: 'experiment-a', seatId: 'SEAT_B' } });
     expect(
       liveConnectionContractV1Schema.safeParse({
         protocolVersion: 1,

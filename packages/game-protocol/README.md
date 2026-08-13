@@ -20,6 +20,12 @@ package has no dependency on simulation, content, server, or web code.
 
 All exports are available from `@terrarium/game-protocol`; consumers must not deep-import `src/**`.
 
+Both successful create and join responses explicitly return a server-issued `seatId` constrained to
+`SEAT_IDS`. The client uses it only to select its local `mySession` projection; it must not infer a
+seat from the Colyseus `sessionId`, participant order, or whether it created or joined the room.
+Server authorization must use the trusted server-side client binding and must never trust a
+client-returned `seatId`.
+
 ## Private views and role binding
 
 Create server state with `createTerrariumRoomState()`. A newly joined client receives its own

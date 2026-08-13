@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ENGINE_CONTRACT_VERSION, PROTOCOL_VERSION, STUDY_ID } from './constants';
+import { ENGINE_CONTRACT_VERSION, PROTOCOL_VERSION, SEAT_IDS, STUDY_ID } from './constants';
 import { apiFailureSchema } from './errors';
 import { contentHashSchema, protocolIdSchema, withProtocolKeyGuard } from './validation';
 
@@ -62,6 +62,7 @@ export const createExperimentRequestSchema = withProtocolKeyGuard(
 export const createExperimentResponseDataSchema = withProtocolKeyGuard(
   z.strictObject({
     experimentId: protocolIdSchema,
+    seatId: z.enum(SEAT_IDS),
     inviteCode: inviteCodeSchema,
     inviteUrl: z.url(),
     seatReservation: seatReservationV1Schema,
@@ -80,6 +81,7 @@ export const joinExperimentRequestSchema = withProtocolKeyGuard(
 export const joinExperimentResponseDataSchema = withProtocolKeyGuard(
   z.strictObject({
     experimentId: protocolIdSchema,
+    seatId: z.enum(SEAT_IDS),
     seatReservation: seatReservationV1Schema,
     reservationExpiresAt: z.iso.datetime({ offset: true }),
   }),
