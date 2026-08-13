@@ -691,8 +691,20 @@ describe('RoomApplicationService', () => {
     expect(released).toMatchObject({ terminated: false, releasedUnassignedSecondSeat: true });
     expect(waiting.phase).toBe('WAITING');
     expect(waiting.projection.participants.has('SEAT_B')).toBe(false);
+
+    const roleBound = createService();
+    joinBoth(roleBound);
+    expect(
+      execute(roleBound, 'SEAT_B', 'session.role.select', { role: 'BIOLOGICAL' }).accepted,
+    ).toBe(true);
+    expect(roleBound.finalLeave('SEAT_B', 'session-b')).toMatchObject({
+      terminated: true,
+      releasedUnassignedSecondSeat: false,
+    });
   });
 });
+
+type TransportClient = Parameters<TerrariumRoom['onAuth']>[0];
 
 class TestTerrariumRoom extends TerrariumRoom {
   readonly reconnectionSeconds: Array<number | 'manual'> = [];
@@ -716,43 +728,62 @@ function transportClient(sessionId: string) {
     send: (type: string | number, message: unknown) => sent.push({ type, message }),
   };
   return {
-    client: value as unknown as Parameters<TerrariumRoom['onAuth']>[0],
+    client: value as unknown as TransportClient,
     sent,
   };
 }
 
-describe('TerrariumRoom transport lifecycle', () => {
-  it('uses the locked 120-second reconnection API and removes a finally-ended experiment', async () => {
-    const lifecycle: LiveExperimentLifecyclePort = {
-      markSecondSeatOccupied: vi.fn(() => true),
-      removeExperiment: vi.fn(() => true),
-    };
-    const room = new TestTerrariumRoom({
-      bundle: contentBundle(),
-      lifecycle,
-      mapAcceptedInterventions: () => [],
-      createSeed: () => '0123456789abcdef0123456789abcdef',
-    });
-    room.onCreate({
+const TRANSPORT_EXPERIMENT_ID = 'experiment-room-adapter';
+
+function lifecyclePort(
+  releaseUnoccupiedSecondSeat: () => boolean = () => true,
+): LiveExperimentLifecyclePort {
+  return {
+    markSecondSeatOccupied: vi.fn(() => true),
+    releaseUnoccupiedSecondSeat: vi.fn(releaseUnoccupiedSecondSeat),
+    removeExperiment: vi.fn(() => true),
+  };
+}
+
+function createTransportRoom(lifecycle: LiveExperimentLifecyclePort): TestTerrariumRoom {
+  const room = new TestTerrariumRoom({
+    bundle: contentBundle(),
+    lifecycle,
+    mapAcceptedInterventions: () => [],
+    createSeed: () => '0123456789abcdef0123456789abcdef',
+  });
+  room.onCreate({
+    protocolVersion: 1,
+    engineContractVersion: 1,
+    contentHash: CONTENT_HASH,
+    studyId: 'study.jp-paddy.living-paddy',
+    seatId: 'SEAT_A',
+    experimentId: TRANSPORT_EXPERIMENT_ID,
+  });
+  return room;
+}
+
+function authenticateAndJoin(room: TestTerrariumRoom, sessionId: string, seatId: SeatId) {
+  const transport = transportClient(sessionId);
+  expect(
+    room.onAuth(transport.client, {
       protocolVersion: 1,
       engineContractVersion: 1,
       contentHash: CONTENT_HASH,
       studyId: 'study.jp-paddy.living-paddy',
-      seatId: 'SEAT_A',
-      experimentId: 'experiment-room-adapter',
-    });
-    const { client } = transportClient('session-a');
-    expect(
-      room.onAuth(client, {
-        protocolVersion: 1,
-        engineContractVersion: 1,
-        contentHash: CONTENT_HASH,
-        studyId: 'study.jp-paddy.living-paddy',
-        seatId: 'SEAT_A',
-        experimentId: 'experiment-room-adapter',
-      }),
-    ).toBe(true);
-    room.onJoin(client);
+      seatId,
+      experimentId: TRANSPORT_EXPERIMENT_ID,
+    }),
+  ).toBe(true);
+  room.onJoin(transport.client);
+  return transport;
+}
+
+describe('TerrariumRoom transport lifecycle', () => {
+  it('uses the locked 120-second reconnection API and removes a finally-ended experiment', async () => {
+    const lifecycle = lifecyclePort();
+    const room = createTransportRoom(lifecycle);
+    const { client } = authenticateAndJoin(room, 'session-a', 'SEAT_A');
 
     room.onDrop(client);
     expect(room.reconnectionSeconds).toEqual([120]);
@@ -763,7 +794,37 @@ describe('TerrariumRoom transport lifecycle', () => {
 
     await room.onLeave(client);
     expect(room.lockCalled).toBe(true);
-    expect(lifecycle.removeExperiment).toHaveBeenCalledWith('experiment-room-adapter');
+    expect(lifecycle.releaseUnoccupiedSecondSeat).not.toHaveBeenCalled();
+    expect(lifecycle.removeExperiment).toHaveBeenCalledWith(TRANSPORT_EXPERIMENT_ID);
     expect(room.state.phase).toBe('COMPLETED');
+  });
+
+  it('releases an unassigned SEAT_B without locking or removing the experiment', async () => {
+    const lifecycle = lifecyclePort();
+    const room = createTransportRoom(lifecycle);
+    authenticateAndJoin(room, 'session-a', 'SEAT_A');
+    const { client } = authenticateAndJoin(room, 'session-b', 'SEAT_B');
+
+    await room.onLeave(client);
+
+    expect(lifecycle.releaseUnoccupiedSecondSeat).toHaveBeenCalledOnce();
+    expect(lifecycle.releaseUnoccupiedSecondSeat).toHaveBeenCalledWith(TRANSPORT_EXPERIMENT_ID);
+    expect(lifecycle.removeExperiment).not.toHaveBeenCalled();
+    expect(room.lockCalled).toBe(false);
+    expect(room.state.phase).toBe('WAITING');
+    expect(room.state.participants.has('SEAT_B')).toBe(false);
+  });
+
+  it('surfaces an unoccupied-seat release mismatch without locking or removing the experiment', async () => {
+    const lifecycle = lifecyclePort(() => false);
+    const room = createTransportRoom(lifecycle);
+    authenticateAndJoin(room, 'session-a', 'SEAT_A');
+    const { client } = authenticateAndJoin(room, 'session-b', 'SEAT_B');
+
+    await expect(room.onLeave(client)).rejects.toThrow('out of sync');
+    expect(lifecycle.releaseUnoccupiedSecondSeat).toHaveBeenCalledWith(TRANSPORT_EXPERIMENT_ID);
+    expect(lifecycle.removeExperiment).not.toHaveBeenCalled();
+    expect(room.lockCalled).toBe(false);
+    expect(room.state.participants.has('SEAT_B')).toBe(false);
   });
 });

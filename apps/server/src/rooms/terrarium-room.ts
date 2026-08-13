@@ -68,6 +68,7 @@ interface TerrariumRoomTypeOptions {
 /** Narrow integration boundary implemented by WP-15 with the WP-08 registry. */
 export interface LiveExperimentLifecyclePort {
   markSecondSeatOccupied(experimentId: string): boolean;
+  releaseUnoccupiedSecondSeat(experimentId: string): boolean;
   removeExperiment(experimentId: string): boolean;
 }
 
@@ -193,6 +194,17 @@ export class TerrariumRoom extends Room<TerrariumRoomTypeOptions> {
   async onLeave(client: TerrariumClient): Promise<void> {
     const data = this.#clientData(client);
     const result = this.#getApplication().finalLeave(data.seatId, client.sessionId);
+    if (result.releasedUnassignedSecondSeat) {
+      const released = this.#dependencies.lifecycle.releaseUnoccupiedSecondSeat(this.#experimentId);
+      commitProjection(this.state, result.projection);
+      if (!released) {
+        throw new ServerError(
+          ErrorCode.APPLICATION_ERROR,
+          'The unoccupied second-seat reservation is out of sync.',
+        );
+      }
+      return;
+    }
     commitProjection(this.state, result.projection);
     if (result.terminated) {
       this.#clearWatchTimeout();
