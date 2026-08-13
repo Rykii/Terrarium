@@ -1,3 +1,4 @@
+import { canonicalSerialize } from './canonical.js';
 import { SimulationInvariantError } from './errors.js';
 import {
   assertCanonicalStringOrder,
@@ -6,16 +7,21 @@ import {
   assertSimulationSeed,
   assertStableToken,
   assertUniqueStrings,
+  canonicalStringCompare,
 } from './ids.js';
 import { assertFixedPoint, assertSafeInteger, compareFixedPoint } from './numbers.js';
 import {
   ENGINE_CONTRACT_VERSION,
   HEX_WORLD_HEIGHT,
   HEX_WORLD_WIDTH,
+  INTERVENTION_TYPE_IDS,
   type AcceptedIntervention,
   type EnvironmentVariableDefinition,
   type FixedPoint,
+  type InterventionEffectDefinition,
+  type InterventionTypeId,
   type SimulationContent,
+  type SimulationInterventionDefinition,
   type SimulationState,
 } from './types.js';
 
@@ -23,6 +29,8 @@ const TERRAIN_VALUES = new Set(['SHALLOW_WATER', 'MUD', 'RICE', 'BANK', 'DITCH',
 const POPULATION_STAGES = ['REPRODUCTION', 'MORTALITY'] as const;
 const POPULATION_STAGE_SET = new Set(POPULATION_STAGES);
 const SEAT_IDS = new Set(['SEAT_A', 'SEAT_B']);
+const INTERVENTION_TYPES = new Set<InterventionTypeId>(INTERVENTION_TYPE_IDS);
+const CANONICAL_INTERVENTION_TYPE_IDS = [...INTERVENTION_TYPE_IDS].sort(canonicalStringCompare);
 const STUDY_OUTCOMES = new Set(['STABLE', 'RECOVERING', 'DECLINING', 'COLLAPSED', 'INCONCLUSIVE']);
 
 export function assertSimulationContent(content: SimulationContent): void {
@@ -115,14 +123,262 @@ export function assertSimulationContent(content: SimulationContent): void {
       }
     }
   }
+
+  const interventionTypeIds = content.interventions.map(
+    ({ interventionTypeId }) => interventionTypeId,
+  );
+  if (!sameStrings(interventionTypeIds, CANONICAL_INTERVENTION_TYPE_IDS)) {
+    throw invalid(
+      'content.interventions',
+      'must contain every Vertical Slice intervention exactly once in canonical ID order',
+    );
+  }
+  for (const [index, definition] of content.interventions.entries()) {
+    assertInterventionDefinition(definition, content, `content.interventions[${index}]`);
+  }
+}
+
+function assertInterventionDefinition(
+  definition: SimulationInterventionDefinition,
+  content: SimulationContent,
+  path: string,
+): void {
+  const expectedTarget = expectedInterventionTarget(definition.interventionTypeId);
+  if (definition.target !== expectedTarget) {
+    throw invalid(`${path}.target`, `must equal ${expectedTarget}`);
+  }
+
+  const parameterIds = definition.parameters.map(({ parameterId }) => parameterId);
+  assertUniqueStrings(parameterIds, `${path}.parameters`);
+  assertCanonicalStringOrder(parameterIds, `${path}.parameters`);
+  for (const [index, parameter] of definition.parameters.entries()) {
+    const parameterPath = `${path}.parameters[${index}]`;
+    assertDomainId(parameter.parameterId, `${parameterPath}.parameterId`, 'parameter');
+    assertSafeInteger(parameter.minimum, `${parameterPath}.minimum`);
+    assertSafeInteger(parameter.maximum, `${parameterPath}.maximum`);
+    assertSafeInteger(parameter.step, `${parameterPath}.step`, { minimum: 1 });
+    if (parameter.minimum > parameter.maximum) {
+      throw invalid(parameterPath, 'parameter minimum must not exceed maximum');
+    }
+  }
+
+  const effectFingerprints = definition.effects.map(canonicalSerialize);
+  assertUniqueStrings(effectFingerprints, `${path}.effects`);
+  assertCanonicalStringOrder(effectFingerprints, `${path}.effects`);
+  for (const [index, effect] of definition.effects.entries()) {
+    assertInterventionEffect(effect, definition.target, content, `${path}.effects[${index}]`);
+  }
+  assertSealedInterventionSemantics(definition, path);
+}
+
+function assertInterventionEffect(
+  effect: InterventionEffectDefinition,
+  target: SimulationInterventionDefinition['target'],
+  content: SimulationContent,
+  path: string,
+): void {
+  switch (effect.kind) {
+    case 'CHANGE_ENVIRONMENT': {
+      assertDomainId(effect.variableId, `${path}.variableId`, 'environment');
+      const variable = content.environmentVariables.find(
+        ({ variableId }) => variableId === effect.variableId,
+      );
+      if (variable === undefined) {
+        throw missing(`${path}.variableId`, effect.variableId);
+      }
+      assertFixedPoint(effect.delta, `${path}.delta`, variable.unit);
+      if (effect.target === 'SELECTED_HEX' && target !== 'CELL') {
+        throw invalid(path, 'SELECTED_HEX effects require a CELL intervention target');
+      }
+      return;
+    }
+    case 'CHANGE_POPULATION':
+      assertDomainId(effect.contentId, `${path}.contentId`, 'organism');
+      assertFixedPoint(effect.delta, `${path}.delta`, 'population_milli');
+      if (effect.target === 'SELECTED_GROUP' && target !== 'ORGANISM_GROUP') {
+        throw invalid(path, 'SELECTED_GROUP effects require an ORGANISM_GROUP target');
+      }
+      return;
+    case 'RELOCATE_GROUP':
+      if (target !== 'ORGANISM_GROUP') {
+        throw invalid(path, 'RELOCATE_GROUP requires an ORGANISM_GROUP target');
+      }
+      return;
+    case 'PLACE_REFUGE':
+      if (target !== 'CELL') {
+        throw invalid(path, 'PLACE_REFUGE requires a CELL target');
+      }
+      assertContentIdList(effect.beneficiaryContentIds, `${path}.beneficiaryContentIds`);
+      assertFixedPoint(effect.suitabilityBonus, `${path}.suitabilityBonus`, 'ratio');
+      assertSuitabilityValue(effect.suitabilityBonus.value, `${path}.suitabilityBonus.value`);
+      assertDurationDays(
+        effect.durationDays,
+        `${path}.durationDays`,
+        content.observationPeriodDays,
+      );
+      return;
+    case 'PLACE_EXCLOSURE':
+      if (target !== 'CELL') {
+        throw invalid(path, 'PLACE_EXCLOSURE requires a CELL target');
+      }
+      assertContentIdList(effect.excludedContentIds, `${path}.excludedContentIds`);
+      assertDurationDays(
+        effect.durationDays,
+        `${path}.durationDays`,
+        content.observationPeriodDays,
+      );
+      return;
+  }
+}
+
+function assertSealedInterventionSemantics(
+  definition: SimulationInterventionDefinition,
+  path: string,
+): void {
+  const structuralKind = expectedStructuralEffect(definition.interventionTypeId);
+  const structuralEffects = definition.effects.filter(
+    ({ kind }) =>
+      kind === 'RELOCATE_GROUP' || kind === 'PLACE_REFUGE' || kind === 'PLACE_EXCLOSURE',
+  );
+
+  if (structuralKind === undefined) {
+    if (structuralEffects.length !== 0) {
+      throw invalid(
+        `${path}.effects`,
+        'this intervention cannot carry biological structure effects',
+      );
+    }
+    if (
+      definition.interventionTypeId === 'intervention.environment.no-intervention' ||
+      definition.interventionTypeId === 'intervention.biological.no-intervention'
+    ) {
+      if (definition.effects.length !== 0 || definition.parameters.length !== 0) {
+        throw invalid(`${path}.effects`, 'no-intervention must have no parameters or effects');
+      }
+      return;
+    }
+    if (definition.effects.length === 0) {
+      throw invalid(`${path}.effects`, 'an active intervention must carry at least one effect');
+    }
+    return;
+  }
+
+  if (structuralEffects.length !== 1 || structuralEffects[0]?.kind !== structuralKind) {
+    throw invalid(
+      `${path}.effects`,
+      `must contain exactly one ${structuralKind} structural effect`,
+    );
+  }
+}
+
+function expectedInterventionTarget(
+  interventionTypeId: InterventionTypeId,
+): SimulationInterventionDefinition['target'] {
+  switch (interventionTypeId) {
+    case 'intervention.environment.irrigate-patch':
+    case 'intervention.environment.drain-patch':
+    case 'intervention.environment.shade-patch':
+    case 'intervention.biological.place-refuge':
+    case 'intervention.biological.temporary-exclosure':
+      return 'CELL';
+    case 'intervention.biological.relocate-cluster':
+      return 'ORGANISM_GROUP';
+    case 'intervention.environment.no-intervention':
+    case 'intervention.biological.no-intervention':
+      return 'WORLD';
+  }
+}
+
+function expectedStructuralEffect(
+  interventionTypeId: InterventionTypeId,
+): 'RELOCATE_GROUP' | 'PLACE_REFUGE' | 'PLACE_EXCLOSURE' | undefined {
+  switch (interventionTypeId) {
+    case 'intervention.biological.relocate-cluster':
+      return 'RELOCATE_GROUP';
+    case 'intervention.biological.place-refuge':
+      return 'PLACE_REFUGE';
+    case 'intervention.biological.temporary-exclosure':
+      return 'PLACE_EXCLOSURE';
+    case 'intervention.environment.irrigate-patch':
+    case 'intervention.environment.drain-patch':
+    case 'intervention.environment.shade-patch':
+    case 'intervention.environment.no-intervention':
+    case 'intervention.biological.no-intervention':
+      return undefined;
+  }
+}
+
+function assertContentIdList(
+  values: readonly string[],
+  path: string,
+  knownContentIds?: ReadonlySet<string>,
+): void {
+  if (values.length === 0) {
+    throw invalid(path, 'must contain at least one content ID');
+  }
+  assertUniqueStrings(values, path);
+  assertCanonicalStringOrder(values, path);
+  for (const [index, value] of values.entries()) {
+    assertDomainId(value, `${path}[${index}]`, 'organism');
+    if (knownContentIds !== undefined && !knownContentIds.has(value)) {
+      throw missing(`${path}[${index}]`, value);
+    }
+  }
+}
+
+function assertSuitabilityValue(value: number, path: string): void {
+  assertSafeInteger(value, path, { minimum: 1, maximum: 1_000 });
+}
+
+function assertDurationDays(value: number, path: string, maximum: number): void {
+  assertSafeInteger(value, path, { minimum: 1, maximum });
+}
+
+function assertKnownDomainId(
+  value: string,
+  path: string,
+  prefix: string,
+  knownValues: ReadonlySet<string>,
+): void {
+  assertDomainId(value, path, prefix);
+  if (!knownValues.has(value)) {
+    throw missing(path, value);
+  }
+}
+
+function assertKnownReferences(
+  values: readonly string[],
+  path: string,
+  knownValues: ReadonlySet<string>,
+): void {
+  for (const value of values) {
+    if (!knownValues.has(value)) {
+      throw missing(path, value);
+    }
+  }
+}
+
+function assertInterventionTypeId(value: InterventionTypeId, path: string): void {
+  if (!INTERVENTION_TYPES.has(value)) {
+    throw new SimulationInvariantError(
+      'ID_INVALID',
+      path,
+      'must be a current Vertical Slice intervention ID',
+    );
+  }
 }
 
 export function assertSimulationState(state: Readonly<SimulationState>): void {
+  assertSimulationContent(state.content);
+  assertLiveSimulationState(state);
+}
+
+/** Rechecks mutable live-state boundaries after content has already been validated. */
+export function assertLiveSimulationState(state: Readonly<SimulationState>): void {
   if (state.engineContractVersion !== ENGINE_CONTRACT_VERSION) {
     throw invalid('state.engineContractVersion', `must equal ${ENGINE_CONTRACT_VERSION}`);
   }
   assertSimulationSeed(state.seed, 'state.seed');
-  assertSimulationContent(state.content);
   assertSafeInteger(state.day, 'state.day', {
     minimum: 1,
     maximum: state.content.observationPeriodDays,
@@ -248,6 +504,29 @@ export function assertSimulationState(state: Readonly<SimulationState>): void {
       );
     }
   }
+  for (const [definitionIndex, definition] of state.content.interventions.entries()) {
+    for (const [effectIndex, effect] of definition.effects.entries()) {
+      const path = `state.content.interventions[${definitionIndex}].effects[${effectIndex}]`;
+      const referencedContentIds =
+        effect.kind === 'CHANGE_POPULATION'
+          ? [effect.contentId]
+          : effect.kind === 'PLACE_REFUGE'
+            ? effect.beneficiaryContentIds
+            : effect.kind === 'PLACE_EXCLOSURE'
+              ? effect.excludedContentIds
+              : [];
+      assertKnownReferences(referencedContentIds, path, populationContentIds);
+    }
+  }
+
+  assertActiveRefuges(state, cellIdSet, populationContentIds);
+  assertActiveExclosures(state, cellIdSet, populationContentIds);
+  const activeEffectIds = [
+    ...state.activeRefuges.map(({ interventionId }) => interventionId),
+    ...state.activeExclosures.map(({ interventionId }) => interventionId),
+  ];
+  assertUniqueStrings(activeEffectIds, 'state.activeInterventionEffects');
+  assertHabitatSuitability(state, cellIdSet);
 
   if (!STUDY_OUTCOMES.has(state.studyEvaluation.outcome)) {
     throw invalid('state.studyEvaluation.outcome', 'must be a known Study outcome');
@@ -267,7 +546,91 @@ export function assertSimulationState(state: Readonly<SimulationState>): void {
   }
 }
 
-export function assertAcceptedInterventions(interventions: readonly AcceptedIntervention[]): void {
+function assertActiveRefuges(
+  state: Readonly<SimulationState>,
+  cellIds: ReadonlySet<string>,
+  populationContentIds: ReadonlySet<string>,
+): void {
+  const interventionIds = state.activeRefuges.map(({ interventionId }) => interventionId);
+  assertUniqueStrings(interventionIds, 'state.activeRefuges');
+  assertCanonicalStringOrder(interventionIds, 'state.activeRefuges');
+  for (const [index, refuge] of state.activeRefuges.entries()) {
+    const path = `state.activeRefuges[${index}]`;
+    assertActiveEffectBase(refuge, path, state, cellIds);
+    assertContentIdList(
+      refuge.beneficiaryContentIds,
+      `${path}.beneficiaryContentIds`,
+      populationContentIds,
+    );
+    assertFixedPoint(refuge.suitabilityBonus, `${path}.suitabilityBonus`, 'ratio');
+    assertSuitabilityValue(refuge.suitabilityBonus.value, `${path}.suitabilityBonus.value`);
+  }
+}
+
+function assertActiveExclosures(
+  state: Readonly<SimulationState>,
+  cellIds: ReadonlySet<string>,
+  populationContentIds: ReadonlySet<string>,
+): void {
+  const interventionIds = state.activeExclosures.map(({ interventionId }) => interventionId);
+  assertUniqueStrings(interventionIds, 'state.activeExclosures');
+  assertCanonicalStringOrder(interventionIds, 'state.activeExclosures');
+  for (const [index, exclosure] of state.activeExclosures.entries()) {
+    const path = `state.activeExclosures[${index}]`;
+    assertActiveEffectBase(exclosure, path, state, cellIds);
+    assertContentIdList(
+      exclosure.excludedContentIds,
+      `${path}.excludedContentIds`,
+      populationContentIds,
+    );
+  }
+}
+
+function assertHabitatSuitability(
+  state: Readonly<SimulationState>,
+  cellIds: ReadonlySet<string>,
+): void {
+  const groupIds = new Set(state.populations.map(({ groupId }) => groupId));
+  const orderingKeys = state.habitatSuitability.map(
+    ({ groupId, cellId }) => `${groupId}\u0000${cellId}`,
+  );
+  assertUniqueStrings(orderingKeys, 'state.habitatSuitability');
+  assertCanonicalStringOrder(orderingKeys, 'state.habitatSuitability');
+  for (const [index, suitability] of state.habitatSuitability.entries()) {
+    const path = `state.habitatSuitability[${index}]`;
+    if (!groupIds.has(suitability.groupId)) {
+      throw missing(`${path}.groupId`, suitability.groupId);
+    }
+    if (!cellIds.has(suitability.cellId)) {
+      throw missing(`${path}.cellId`, suitability.cellId);
+    }
+    assertFixedPoint(suitability.score, `${path}.score`, 'ratio');
+    assertSuitabilityValue(suitability.score.value, `${path}.score.value`);
+  }
+}
+
+function assertActiveEffectBase(
+  effect: Readonly<{
+    interventionId: string;
+    cellId: string;
+    activeThroughDay: number;
+  }>,
+  path: string,
+  state: Readonly<SimulationState>,
+  cellIds: ReadonlySet<string>,
+): void {
+  assertDomainId(effect.interventionId, `${path}.interventionId`, 'intervention');
+  assertKnownDomainId(effect.cellId, `${path}.cellId`, 'cell', cellIds);
+  assertSafeInteger(effect.activeThroughDay, `${path}.activeThroughDay`, {
+    minimum: state.day,
+    maximum: state.content.observationPeriodDays - 1,
+  });
+}
+
+export function assertAcceptedInterventions(
+  state: Readonly<SimulationState>,
+  interventions: readonly AcceptedIntervention[],
+): void {
   const orderingKeys = interventions.map(
     ({ seatId, interventionId }) => `${seatId}\u0000${interventionId}`,
   );
@@ -276,6 +639,15 @@ export function assertAcceptedInterventions(interventions: readonly AcceptedInte
     'acceptedInterventions',
   );
   assertCanonicalStringOrder(orderingKeys, 'acceptedInterventions');
+  const definitions = new Map(
+    state.content.interventions.map((definition) => [definition.interventionTypeId, definition]),
+  );
+  const cellIds = new Set(state.world.cells.map(({ cellId }) => cellId));
+  const groupIds = new Set(state.populations.map(({ groupId }) => groupId));
+  const activeIds = new Set([
+    ...state.activeRefuges.map(({ interventionId }) => interventionId),
+    ...state.activeExclosures.map(({ interventionId }) => interventionId),
+  ]);
 
   for (const [index, intervention] of interventions.entries()) {
     const path = `acceptedInterventions[${index}]`;
@@ -283,22 +655,67 @@ export function assertAcceptedInterventions(interventions: readonly AcceptedInte
       throw invalid(`${path}.seatId`, 'must be SEAT_A or SEAT_B');
     }
     assertDomainId(intervention.interventionId, `${path}.interventionId`, 'intervention');
-    assertDomainId(
-      intervention.interventionTypeId,
-      `${path}.interventionTypeId`,
-      'intervention-type',
-    );
-    assertDomainId(intervention.targetId, `${path}.targetId`);
+    if (activeIds.has(intervention.interventionId)) {
+      throw new SimulationInvariantError(
+        'DUPLICATE_ID',
+        `${path}.interventionId`,
+        'must not reuse an active intervention effect ID',
+      );
+    }
+    assertInterventionTypeId(intervention.interventionTypeId, `${path}.interventionTypeId`);
+    const definition = definitions.get(intervention.interventionTypeId);
+    if (definition === undefined) {
+      throw missing(`${path}.interventionTypeId`, intervention.interventionTypeId);
+    }
     const parameterIds = intervention.parameters.map(({ parameterId }) => parameterId);
     assertUniqueStrings(parameterIds, `${path}.parameters`);
     assertCanonicalStringOrder(parameterIds, `${path}.parameters`);
+    const expectedParameterIds = definition.parameters.map(({ parameterId }) => parameterId);
+    if (!sameStrings(parameterIds, expectedParameterIds)) {
+      throw invalid(`${path}.parameters`, 'must exactly match the compiled parameter definitions');
+    }
     for (const [parameterIndex, parameter] of intervention.parameters.entries()) {
-      assertDomainId(
-        parameter.parameterId,
-        `${path}.parameters[${parameterIndex}].parameterId`,
-        'parameter',
-      );
-      assertSafeInteger(parameter.value, `${path}.parameters[${parameterIndex}].value`);
+      const parameterPath = `${path}.parameters[${parameterIndex}]`;
+      assertDomainId(parameter.parameterId, `${parameterPath}.parameterId`, 'parameter');
+      assertSafeInteger(parameter.value, `${parameterPath}.value`);
+      const parameterDefinition = definition.parameters[parameterIndex];
+      if (parameterDefinition === undefined) {
+        throw invalid(parameterPath, 'has no compiled parameter definition');
+      }
+      if (
+        parameter.value < parameterDefinition.minimum ||
+        parameter.value > parameterDefinition.maximum ||
+        (BigInt(parameter.value) - BigInt(parameterDefinition.minimum)) %
+          BigInt(parameterDefinition.step) !==
+          0n
+      ) {
+        throw invalid(
+          `${parameterPath}.value`,
+          'must be within the compiled range and aligned to its step',
+        );
+      }
+    }
+
+    switch (intervention.interventionTypeId) {
+      case 'intervention.environment.irrigate-patch':
+      case 'intervention.environment.drain-patch':
+      case 'intervention.environment.shade-patch':
+      case 'intervention.biological.place-refuge':
+      case 'intervention.biological.temporary-exclosure':
+        assertKnownDomainId(intervention.targetCellId, `${path}.targetCellId`, 'cell', cellIds);
+        break;
+      case 'intervention.biological.relocate-cluster':
+        assertKnownDomainId(intervention.targetGroupId, `${path}.targetGroupId`, 'group', groupIds);
+        assertKnownDomainId(
+          intervention.destinationCellId,
+          `${path}.destinationCellId`,
+          'cell',
+          cellIds,
+        );
+        break;
+      case 'intervention.environment.no-intervention':
+      case 'intervention.biological.no-intervention':
+        break;
     }
   }
 }

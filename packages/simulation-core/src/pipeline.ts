@@ -3,20 +3,28 @@ import { SimulationInvariantError } from './errors.js';
 import { finalizeDomainEvents, type PendingDomainEvent } from './events.js';
 import {
   assertAcceptedInterventions,
+  assertLiveSimulationState,
   assertSimulationState,
   resolveEnvironmentBand,
 } from './invariants.js';
+import { canonicalStringCompare } from './ids.js';
 import { applyBoundedIntegerDeltas, createFixedPoint } from './numbers.js';
 import { DeterministicRng } from './rng.js';
 import { createStudyEvaluation, normalizeAcceptedInterventions } from './state.js';
 import {
   SIMULATION_STAGES,
   type AcceptedIntervention,
+  type ActiveExclosureState,
+  type ActiveRefugeState,
   type CellId,
   type DomainEvent,
+  type EntityContentId,
   type EnvironmentVariableId,
   type FixedPoint,
+  type HabitatSuitabilityState,
+  type HexCellState,
   type OrganismGroupId,
+  type PopulationGroupState,
   type PopulationProgressionStage,
   type ResolveDayResult,
   type SimulationStage,
@@ -26,8 +34,12 @@ import {
 
 export type StageImplementation =
   | 'NO_OP'
+  | 'INTERVENTION_APPLICATION'
   | 'ENVIRONMENT_PROGRESSION'
+  | 'HABITAT_SUITABILITY'
+  | 'ORGANISM_MOVEMENT'
   | 'POPULATION_PROGRESSION'
+  | 'EFFECT_EXPIRATION'
   | 'STUDY_EVALUATION'
   | 'EVENT_FINALIZATION';
 
@@ -60,12 +72,16 @@ interface EnvironmentDelta {
 
 interface PopulationDelta {
   readonly groupId: OrganismGroupId;
-  readonly population: FixedPoint;
+  readonly population?: FixedPoint;
+  readonly cellId?: CellId;
 }
 
 interface StageDelta {
   readonly environment?: readonly EnvironmentDelta[];
   readonly populations?: readonly PopulationDelta[];
+  readonly activeRefuges?: readonly ActiveRefugeState[];
+  readonly activeExclosures?: readonly ActiveExclosureState[];
+  readonly habitatSuitability?: readonly HabitatSuitabilityState[];
   readonly day?: number;
   readonly studyEvaluation?: StudyEvaluation;
 }
@@ -104,7 +120,7 @@ export function resolveDay(
   }
 
   const normalizedInterventions = normalizeAcceptedInterventions(acceptedInterventions);
-  assertAcceptedInterventions(normalizedInterventions);
+  assertAcceptedInterventions(state, normalizedInterventions);
   const context: StageContext = {
     resolutionDay: state.day,
     acceptedInterventions: normalizedInterventions,
@@ -121,7 +137,7 @@ export function resolveDay(
     if (result.finalizeEvents === true) {
       finalizedEvents = finalizeDomainEvents(context.resolutionDay, pendingEvents);
     }
-    assertSimulationState(workingState);
+    assertLiveSimulationState(workingState);
   }
 
   if (finalizedEvents === undefined) {
@@ -142,14 +158,18 @@ export function resolveDay(
 function processorFor(stage: SimulationStage): StageProcessor {
   switch (stage) {
     case 'APPLY_ACCEPTED_INTERVENTIONS':
+      return interventionApplicationProcessor;
     case 'HABITAT_SUITABILITY':
+      return habitatSuitabilityProcessor;
     case 'ORGANISM_MOVEMENT':
+      return organismMovementProcessor;
+    case 'ECOLOGICAL_FEEDBACK':
+      return effectExpirationProcessor;
     case 'FEEDING':
     case 'PREDATION':
     case 'PHYSIOLOGICAL_STRESS':
     case 'DETRITUS_DECOMPOSITION':
     case 'VEGETATION_GROWTH':
-    case 'ECOLOGICAL_FEEDBACK':
     case 'OBSERVATION_DERIVATION':
     case 'HYPOTHESIS_EVIDENCE_EVALUATION':
       return noOpProcessor;
@@ -164,6 +184,494 @@ function processorFor(stage: SimulationStage): StageProcessor {
     case 'DOMAIN_EVENT_FINALIZATION':
       return eventFinalizationProcessor;
   }
+}
+
+function interventionApplicationProcessor(
+  snapshot: Readonly<SimulationState>,
+  context: StageContext,
+  rng: DeterministicRng,
+): StageResult {
+  void rng;
+  const definitions = new Map(
+    snapshot.content.interventions.map((definition) => [definition.interventionTypeId, definition]),
+  );
+  const cellById = new Map(snapshot.world.cells.map((cell) => [cell.cellId, cell]));
+  const groupById = new Map(snapshot.populations.map((group) => [group.groupId, group]));
+  const activeRefuges = [...snapshot.activeRefuges];
+  const activeExclosures = [...snapshot.activeExclosures];
+  const events: PendingDomainEvent[] = [];
+
+  for (const intervention of context.acceptedInterventions) {
+    const definition = definitions.get(intervention.interventionTypeId);
+    if (definition === undefined) {
+      throw new SimulationInvariantError(
+        'REFERENCE_MISSING',
+        'acceptedIntervention.interventionTypeId',
+        `missing ${intervention.interventionTypeId}`,
+      );
+    }
+    for (const effect of definition.effects) {
+      if (effect.kind === 'PLACE_REFUGE') {
+        if (!('targetCellId' in intervention)) {
+          throw invalidResolution('PLACE_REFUGE requires targetCellId');
+        }
+        activeRefuges.push({
+          interventionId: intervention.interventionId,
+          cellId: intervention.targetCellId,
+          beneficiaryContentIds: effect.beneficiaryContentIds,
+          suitabilityBonus: effect.suitabilityBonus,
+          activeThroughDay: calculateActiveThroughDay(
+            context.resolutionDay,
+            effect.durationDays,
+            snapshot.content.observationPeriodDays,
+          ),
+        });
+        events.push({
+          stage: 'APPLY_ACCEPTED_INTERVENTIONS',
+          kind: 'REFUGE_PLACED',
+          visibility: 'PUBLIC_CANDIDATE',
+          payload: {
+            interventionId: intervention.interventionId,
+            cellId: intervention.targetCellId,
+            suitabilityBonus: effect.suitabilityBonus.value,
+            durationDays: effect.durationDays,
+          },
+        });
+      } else if (effect.kind === 'PLACE_EXCLOSURE') {
+        if (!('targetCellId' in intervention)) {
+          throw invalidResolution('PLACE_EXCLOSURE requires targetCellId');
+        }
+        activeExclosures.push({
+          interventionId: intervention.interventionId,
+          cellId: intervention.targetCellId,
+          excludedContentIds: effect.excludedContentIds,
+          activeThroughDay: calculateActiveThroughDay(
+            context.resolutionDay,
+            effect.durationDays,
+            snapshot.content.observationPeriodDays,
+          ),
+        });
+        events.push({
+          stage: 'APPLY_ACCEPTED_INTERVENTIONS',
+          kind: 'EXCLOSURE_PLACED',
+          visibility: 'PUBLIC_CANDIDATE',
+          payload: {
+            interventionId: intervention.interventionId,
+            cellId: intervention.targetCellId,
+            durationDays: effect.durationDays,
+          },
+        });
+      }
+    }
+  }
+
+  activeRefuges.sort((left, right) =>
+    canonicalStringCompare(left.interventionId, right.interventionId),
+  );
+  activeExclosures.sort((left, right) =>
+    canonicalStringCompare(left.interventionId, right.interventionId),
+  );
+
+  const environmentDeltas = new Map<
+    string,
+    { readonly cell: HexCellState; readonly variableId: EnvironmentVariableId; deltas: number[] }
+  >();
+  const populationDeltas = new Map<OrganismGroupId, number[]>();
+  const relocationByGroup = new Map<OrganismGroupId, CellId>();
+
+  for (const intervention of context.acceptedInterventions) {
+    const definition = definitions.get(intervention.interventionTypeId);
+    if (definition === undefined) {
+      throw invalidResolution(`missing definition ${intervention.interventionTypeId}`);
+    }
+    for (const effect of definition.effects) {
+      switch (effect.kind) {
+        case 'CHANGE_ENVIRONMENT': {
+          const targetCells =
+            effect.target === 'ALL_CELLS'
+              ? snapshot.world.cells
+              : 'targetCellId' in intervention
+                ? [cellById.get(intervention.targetCellId)]
+                : [];
+          for (const cell of targetCells) {
+            if (cell === undefined) {
+              throw invalidResolution('environment effect target cell is missing');
+            }
+            const key = `${cell.cellId}\u0000${effect.variableId}`;
+            const pending = environmentDeltas.get(key) ?? {
+              cell,
+              variableId: effect.variableId,
+              deltas: [],
+            };
+            pending.deltas.push(effect.delta.value);
+            environmentDeltas.set(key, pending);
+          }
+          break;
+        }
+        case 'CHANGE_POPULATION': {
+          const targetGroups =
+            effect.target === 'ALL_GROUPS'
+              ? snapshot.populations.filter(({ contentId }) => contentId === effect.contentId)
+              : 'targetGroupId' in intervention
+                ? [groupById.get(intervention.targetGroupId)]
+                : [];
+          for (const group of targetGroups) {
+            if (group === undefined || group.contentId !== effect.contentId) {
+              throw invalidResolution(
+                `population effect target must reference ${effect.contentId}`,
+              );
+            }
+            const pending = populationDeltas.get(group.groupId) ?? [];
+            pending.push(effect.delta.value);
+            populationDeltas.set(group.groupId, pending);
+          }
+          break;
+        }
+        case 'RELOCATE_GROUP': {
+          if (!('targetGroupId' in intervention)) {
+            throw invalidResolution('RELOCATE_GROUP requires targetGroupId');
+          }
+          const group = groupById.get(intervention.targetGroupId);
+          if (group === undefined) {
+            throw invalidResolution(`missing target group ${intervention.targetGroupId}`);
+          }
+          if (group.cellId === intervention.destinationCellId) {
+            throw invalidResolution('relocation destination must differ from the current cell');
+          }
+          if (isCellExcluded(activeExclosures, group.contentId, intervention.destinationCellId)) {
+            throw invalidResolution('relocation destination is blocked by an active exclosure');
+          }
+          if (relocationByGroup.has(group.groupId)) {
+            throw invalidResolution(`group ${group.groupId} cannot be relocated twice in one day`);
+          }
+          relocationByGroup.set(group.groupId, intervention.destinationCellId);
+          events.push({
+            stage: 'APPLY_ACCEPTED_INTERVENTIONS',
+            kind: 'ORGANISM_MOVED',
+            visibility: 'PUBLIC_CANDIDATE',
+            payload: {
+              groupId: group.groupId,
+              contentId: group.contentId,
+              fromCellId: group.cellId,
+              toCellId: intervention.destinationCellId,
+            },
+          });
+          break;
+        }
+        case 'PLACE_REFUGE':
+        case 'PLACE_EXCLOSURE':
+          break;
+      }
+    }
+  }
+
+  const environmentUpdates: EnvironmentDelta[] = [];
+  for (const { cell, variableId, deltas } of environmentDeltas.values()) {
+    const current = cell.environment.find((value) => value.variableId === variableId);
+    const definition = snapshot.content.environmentVariables.find(
+      (variable) => variable.variableId === variableId,
+    );
+    if (current === undefined || definition === undefined) {
+      throw invalidResolution(`missing environment value ${cell.cellId}/${variableId}`);
+    }
+    const nextValue = createFixedPoint(
+      applyBoundedIntegerDeltas(
+        current.value.value,
+        deltas,
+        definition.minimum.value,
+        definition.maximum.value,
+        `intervention.${cell.cellId}.${variableId}`,
+      ),
+      definition.unit,
+    );
+    if (nextValue.value === current.value.value) {
+      continue;
+    }
+    const nextBand = resolveEnvironmentBand(definition, nextValue);
+    environmentUpdates.push({
+      cellId: cell.cellId,
+      variableId,
+      value: nextValue,
+      band: nextBand,
+    });
+    events.push({
+      stage: 'APPLY_ACCEPTED_INTERVENTIONS',
+      kind: 'ENVIRONMENT_CHANGED',
+      visibility: 'PUBLIC_CANDIDATE',
+      payload: {
+        variableId,
+        cellId: cell.cellId,
+        fromBand: current.band,
+        toBand: nextBand,
+      },
+    });
+  }
+
+  const populationUpdates: PopulationDelta[] = [];
+  for (const group of snapshot.populations) {
+    const deltas = populationDeltas.get(group.groupId);
+    const destinationCellId = relocationByGroup.get(group.groupId);
+    if (deltas === undefined && destinationCellId === undefined) {
+      continue;
+    }
+    const population =
+      deltas === undefined
+        ? undefined
+        : createFixedPoint(
+            applyBoundedIntegerDeltas(
+              group.population.value,
+              deltas,
+              0,
+              Number.MAX_SAFE_INTEGER,
+              `intervention.population.${group.groupId}`,
+            ),
+            'population_milli',
+          );
+    populationUpdates.push({
+      groupId: group.groupId,
+      ...(population === undefined ? {} : { population }),
+      ...(destinationCellId === undefined ? {} : { cellId: destinationCellId }),
+    });
+    if (population !== undefined && population.value !== group.population.value) {
+      events.push({
+        stage: 'APPLY_ACCEPTED_INTERVENTIONS',
+        kind: 'POPULATION_CHANGED',
+        visibility: 'PUBLIC_CANDIDATE',
+        payload: {
+          groupId: group.groupId,
+          cellId: destinationCellId ?? group.cellId,
+          fromPopulation: group.population.value,
+          toPopulation: population.value,
+        },
+      });
+    }
+  }
+
+  return {
+    delta: {
+      environment: environmentUpdates,
+      populations: populationUpdates,
+      activeRefuges,
+      activeExclosures,
+    },
+    events,
+  };
+}
+
+function habitatSuitabilityProcessor(
+  snapshot: Readonly<SimulationState>,
+  context: StageContext,
+  rng: DeterministicRng,
+): StageResult {
+  void context.acceptedInterventions;
+  void rng;
+  return {
+    delta: {
+      habitatSuitability: deriveHabitatSuitability(snapshot.populations, snapshot.activeRefuges),
+    },
+    events: [],
+  };
+}
+
+function organismMovementProcessor(
+  snapshot: Readonly<SimulationState>,
+  context: StageContext,
+  rng: DeterministicRng,
+): StageResult {
+  void context.acceptedInterventions;
+  void rng;
+  const suitabilityByKey = new Map(
+    snapshot.habitatSuitability.map((entry) => [
+      `${entry.groupId}\u0000${entry.cellId}`,
+      entry.score.value,
+    ]),
+  );
+  const cellsById = new Map(snapshot.world.cells.map((cell) => [cell.cellId, cell]));
+  const deltas: PopulationDelta[] = [];
+  const events: PendingDomainEvent[] = [];
+
+  for (const group of snapshot.populations) {
+    if (group.population.value === 0) {
+      continue;
+    }
+    const currentCell = cellsById.get(group.cellId);
+    if (currentCell === undefined) {
+      throw invalidResolution(`missing current cell ${group.cellId}`);
+    }
+    const currentScore = suitabilityByKey.get(`${group.groupId}\u0000${group.cellId}`) ?? 0;
+    const candidateCells = adjacentCells(currentCell, snapshot.world.cells)
+      .filter((cell) => !isCellExcluded(snapshot.activeExclosures, group.contentId, cell.cellId))
+      .map((cell) => ({
+        cell,
+        score: suitabilityByKey.get(`${group.groupId}\u0000${cell.cellId}`) ?? 0,
+      }))
+      .filter(({ score }) => score > currentScore)
+      .sort(
+        (left, right) =>
+          right.score - left.score || canonicalStringCompare(left.cell.cellId, right.cell.cellId),
+      );
+    const destination = candidateCells[0]?.cell;
+    if (destination === undefined) {
+      continue;
+    }
+    deltas.push({ groupId: group.groupId, cellId: destination.cellId });
+    events.push({
+      stage: 'ORGANISM_MOVEMENT',
+      kind: 'ORGANISM_MOVED',
+      visibility: 'PUBLIC_CANDIDATE',
+      payload: {
+        groupId: group.groupId,
+        contentId: group.contentId,
+        fromCellId: group.cellId,
+        toCellId: destination.cellId,
+      },
+    });
+  }
+
+  return { delta: { populations: deltas }, events };
+}
+
+function effectExpirationProcessor(
+  snapshot: Readonly<SimulationState>,
+  context: StageContext,
+  rng: DeterministicRng,
+): StageResult {
+  void context.acceptedInterventions;
+  void rng;
+  const expiredRefuges = snapshot.activeRefuges.filter(
+    ({ activeThroughDay }) => activeThroughDay <= context.resolutionDay,
+  );
+  const expiredExclosures = snapshot.activeExclosures.filter(
+    ({ activeThroughDay }) => activeThroughDay <= context.resolutionDay,
+  );
+  if (expiredRefuges.length === 0 && expiredExclosures.length === 0) {
+    return EMPTY_STAGE_RESULT;
+  }
+  const activeRefuges = snapshot.activeRefuges.filter(
+    ({ activeThroughDay }) => activeThroughDay > context.resolutionDay,
+  );
+  const activeExclosures = snapshot.activeExclosures.filter(
+    ({ activeThroughDay }) => activeThroughDay > context.resolutionDay,
+  );
+  const events: PendingDomainEvent[] = [
+    ...expiredRefuges.map((refuge): PendingDomainEvent => ({
+      stage: 'ECOLOGICAL_FEEDBACK',
+      kind: 'INTERVENTION_EFFECT_EXPIRED',
+      visibility: 'PUBLIC_CANDIDATE',
+      payload: {
+        interventionId: refuge.interventionId,
+        cellId: refuge.cellId,
+        effectKind: 'REFUGE',
+      },
+    })),
+    ...expiredExclosures.map((exclosure): PendingDomainEvent => ({
+      stage: 'ECOLOGICAL_FEEDBACK',
+      kind: 'INTERVENTION_EFFECT_EXPIRED',
+      visibility: 'PUBLIC_CANDIDATE',
+      payload: {
+        interventionId: exclosure.interventionId,
+        cellId: exclosure.cellId,
+        effectKind: 'EXCLOSURE',
+      },
+    })),
+  ];
+  return {
+    delta: {
+      activeRefuges,
+      activeExclosures,
+      habitatSuitability: deriveHabitatSuitability(snapshot.populations, activeRefuges),
+    },
+    events,
+  };
+}
+
+function deriveHabitatSuitability(
+  populations: readonly PopulationGroupState[],
+  refuges: readonly ActiveRefugeState[],
+): readonly HabitatSuitabilityState[] {
+  const bonusByKey = new Map<string, number[]>();
+  for (const group of populations) {
+    for (const refuge of refuges) {
+      if (!refuge.beneficiaryContentIds.includes(group.contentId)) {
+        continue;
+      }
+      const key = `${group.groupId}\u0000${refuge.cellId}`;
+      const bonuses = bonusByKey.get(key) ?? [];
+      bonuses.push(refuge.suitabilityBonus.value);
+      bonusByKey.set(key, bonuses);
+    }
+  }
+
+  return [...bonusByKey.entries()]
+    .sort(([left], [right]) => canonicalStringCompare(left, right))
+    .map(([key, bonuses]) => {
+      const separator = key.indexOf('\u0000');
+      const groupId = key.slice(0, separator) as OrganismGroupId;
+      const cellId = key.slice(separator + 1) as CellId;
+      return {
+        groupId,
+        cellId,
+        score: createFixedPoint(
+          applyBoundedIntegerDeltas(0, bonuses, 0, 1_000, `suitability.${key}`),
+          'ratio',
+        ),
+      };
+    });
+}
+
+function isCellExcluded(
+  exclosures: readonly ActiveExclosureState[],
+  contentId: EntityContentId,
+  cellId: CellId,
+): boolean {
+  return exclosures.some(
+    (exclosure) => exclosure.cellId === cellId && exclosure.excludedContentIds.includes(contentId),
+  );
+}
+
+function adjacentCells(
+  origin: HexCellState,
+  cells: readonly HexCellState[],
+): readonly HexCellState[] {
+  const { column, row } = origin.coordinate;
+  const columnOffsets: readonly (readonly [number, number])[] =
+    row % 2 === 0
+      ? [
+          [-1, -1],
+          [0, -1],
+          [-1, 0],
+          [1, 0],
+          [-1, 1],
+          [0, 1],
+        ]
+      : [
+          [0, -1],
+          [1, -1],
+          [-1, 0],
+          [1, 0],
+          [0, 1],
+          [1, 1],
+        ];
+  const coordinateKeys = new Set(
+    columnOffsets.map(([columnOffset, rowOffset]) => `${column + columnOffset},${row + rowOffset}`),
+  );
+  return cells
+    .filter((cell) => coordinateKeys.has(`${cell.coordinate.column},${cell.coordinate.row}`))
+    .sort((left, right) => canonicalStringCompare(left.cellId, right.cellId));
+}
+
+function calculateActiveThroughDay(
+  resolutionDay: number,
+  durationDays: number,
+  observationPeriodDays: number,
+): number {
+  const requested = BigInt(resolutionDay) + BigInt(durationDays) - 1n;
+  const lastResolutionDay = BigInt(observationPeriodDays - 1);
+  return Number(requested < lastResolutionDay ? requested : lastResolutionDay);
+}
+
+function invalidResolution(message: string): SimulationInvariantError {
+  return new SimulationInvariantError('STATE_INVALID', 'resolution.interventions', message);
 }
 
 function noOpProcessor(
@@ -393,8 +901,17 @@ function applyStageDelta(state: SimulationState, delta: StageDelta): SimulationS
         ? state.populations
         : state.populations.map((group) => {
             const update = populationById.get(group.groupId);
-            return update === undefined ? group : { ...group, population: update.population };
+            return update === undefined
+              ? group
+              : {
+                  ...group,
+                  ...(update.population === undefined ? {} : { population: update.population }),
+                  ...(update.cellId === undefined ? {} : { cellId: update.cellId }),
+                };
           }),
+    activeRefuges: delta.activeRefuges ?? state.activeRefuges,
+    activeExclosures: delta.activeExclosures ?? state.activeExclosures,
+    habitatSuitability: delta.habitatSuitability ?? state.habitatSuitability,
   };
   return nextState;
 }
@@ -402,14 +919,18 @@ function applyStageDelta(state: SimulationState, delta: StageDelta): SimulationS
 function implementationFor(stage: SimulationStage): StageImplementation {
   switch (stage) {
     case 'APPLY_ACCEPTED_INTERVENTIONS':
+      return 'INTERVENTION_APPLICATION';
     case 'HABITAT_SUITABILITY':
+      return 'HABITAT_SUITABILITY';
     case 'ORGANISM_MOVEMENT':
+      return 'ORGANISM_MOVEMENT';
+    case 'ECOLOGICAL_FEEDBACK':
+      return 'EFFECT_EXPIRATION';
     case 'FEEDING':
     case 'PREDATION':
     case 'PHYSIOLOGICAL_STRESS':
     case 'DETRITUS_DECOMPOSITION':
     case 'VEGETATION_GROWTH':
-    case 'ECOLOGICAL_FEEDBACK':
     case 'OBSERVATION_DERIVATION':
     case 'HYPOTHESIS_EVIDENCE_EVALUATION':
       return 'NO_OP';

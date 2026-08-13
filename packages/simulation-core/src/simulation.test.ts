@@ -21,6 +21,7 @@ import {
   type InitialWorld,
   type RandomKey,
   type SimulationContent,
+  type SimulationInterventionDefinition,
   type SimulationState,
 } from './index.js';
 
@@ -122,15 +123,11 @@ describe('daily resolver', () => {
         ({ stage }) => stage,
       ),
     ).toEqual([
-      'APPLY_ACCEPTED_INTERVENTIONS',
-      'HABITAT_SUITABILITY',
-      'ORGANISM_MOVEMENT',
       'FEEDING',
       'PREDATION',
       'PHYSIOLOGICAL_STRESS',
       'DETRITUS_DECOMPOSITION',
       'VEGETATION_GROWTH',
-      'ECOLOGICAL_FEEDBACK',
       'OBSERVATION_DERIVATION',
       'HYPOTHESIS_EVIDENCE_EVALUATION',
     ]);
@@ -170,7 +167,7 @@ describe('daily resolver', () => {
       expect(event.eventHash).toBe(hashDomainEvent(event));
     }
     expect(hashSimulationState(result.state)).toBe(
-      'd9d0ca313d08167cb44fc99f5dc034cb48883d79908fe76507aef4935586ae08',
+      'f06d7e8874d2f870d9497342eba6873e7082a052c096a4c9768e05ec2740512f',
     );
     expect(hashDomainEvents(result.events)).toBe(
       '944da6e4e91bf91f9a27ecdf6115a6c4e966eff2f6c933b5e94dd52764ed782d',
@@ -190,13 +187,28 @@ describe('daily resolver', () => {
   });
 
   it('canonicalizes accepted interventions by seat and intervention ID', () => {
-    const state = createSimulation(createContent(false), createInitialWorld(false), SEED);
+    const content = createContent(false);
+    const parameterizedContent: SimulationContent = {
+      ...content,
+      interventions: content.interventions.map((definition) =>
+        definition.interventionTypeId === 'intervention.environment.drain-patch'
+          ? {
+              ...definition,
+              parameters: [
+                { parameterId: 'parameter.fixture.z', minimum: 0, maximum: 4, step: 1 },
+                { parameterId: 'parameter.fixture.a', minimum: 0, maximum: 4, step: 1 },
+              ],
+            }
+          : definition,
+      ),
+    };
+    const state = createSimulation(parameterizedContent, createInitialWorld(false), SEED);
     const interventions: readonly AcceptedIntervention[] = [
       {
         seatId: 'SEAT_B' as const,
         interventionId: 'intervention.fixture.b' as const,
-        interventionTypeId: 'intervention-type.fixture.water' as const,
-        targetId: 'cell.study01.r0c0',
+        interventionTypeId: 'intervention.environment.drain-patch' as const,
+        targetCellId: 'cell.study01.r0c0',
         parameters: [
           { parameterId: 'parameter.fixture.z', value: 2 },
           { parameterId: 'parameter.fixture.a', value: 1 },
@@ -205,8 +217,8 @@ describe('daily resolver', () => {
       {
         seatId: 'SEAT_A' as const,
         interventionId: 'intervention.fixture.a' as const,
-        interventionTypeId: 'intervention-type.fixture.water' as const,
-        targetId: 'cell.study01.r0c1',
+        interventionTypeId: 'intervention.environment.irrigate-patch' as const,
+        targetCellId: 'cell.study01.r0c1',
         parameters: [],
       },
     ];
@@ -218,10 +230,273 @@ describe('daily resolver', () => {
       hashSimulationState(forwardResult.state),
     );
     expect(hashDomainEvents(reversedResult.events)).toBe(hashDomainEvents(forwardResult.events));
+    expect(interventions[0]?.interventionId).toBe('intervention.fixture.b');
     expect(interventions[0]?.parameters.map(({ parameterId }) => parameterId)).toEqual([
       'parameter.fixture.z',
       'parameter.fixture.a',
     ]);
+  });
+
+  it('relocates a validated group before later movement and emits a stable fact event', () => {
+    const state = createSimulation(createContent(false), createInitialWorld(false), SEED);
+    const intervention: AcceptedIntervention = {
+      seatId: 'SEAT_B',
+      interventionId: 'intervention.fixture.relocate',
+      interventionTypeId: 'intervention.biological.relocate-cluster',
+      targetGroupId: 'group.study01.leafhoppers',
+      destinationCellId: 'cell.study01.r1c0',
+      parameters: [],
+    };
+
+    const result = resolveDay(state, [intervention]);
+
+    expect(
+      result.state.populations.find(({ groupId }) => groupId.endsWith('.leafhoppers'))?.cellId,
+    ).toBe('cell.study01.r1c0');
+    expect(result.events).toContainEqual(
+      expect.objectContaining({
+        eventId: 'd1-s1-n1',
+        kind: 'ORGANISM_MOVED',
+        payload: {
+          groupId: 'group.study01.leafhoppers',
+          contentId: 'organism.jp-paddy.leafhopper',
+          fromCellId: 'cell.study01.r0c0',
+          toCellId: 'cell.study01.r1c0',
+        },
+      }),
+    );
+  });
+
+  it('places a refuge that changes suitability and moves a beneficiary toward it', () => {
+    const state = createSimulation(createContent(false), createInitialWorld(false), SEED);
+    const intervention: AcceptedIntervention = {
+      seatId: 'SEAT_B',
+      interventionId: 'intervention.fixture.refuge',
+      interventionTypeId: 'intervention.biological.place-refuge',
+      targetCellId: 'cell.study01.r0c1',
+      parameters: [],
+    };
+
+    const result = resolveDay(state, [intervention]);
+
+    expect(result.state.activeRefuges).toEqual([
+      {
+        interventionId: 'intervention.fixture.refuge',
+        cellId: 'cell.study01.r0c1',
+        beneficiaryContentIds: ['organism.jp-paddy.leafhopper'],
+        suitabilityBonus: fixed(700, 'ratio'),
+        activeThroughDay: 2,
+      },
+    ]);
+    expect(result.state.habitatSuitability).toContainEqual({
+      groupId: 'group.study01.leafhoppers',
+      cellId: 'cell.study01.r0c1',
+      score: fixed(700, 'ratio'),
+    });
+    expect(
+      result.state.populations.find(({ groupId }) => groupId.endsWith('.leafhoppers'))?.cellId,
+    ).toBe('cell.study01.r0c1');
+    expect(result.events.map(({ kind }) => kind)).toContain('REFUGE_PLACED');
+    expect(result.events).toContainEqual(
+      expect.objectContaining({ eventId: 'd1-s4-n1', kind: 'ORGANISM_MOVED' }),
+    );
+  });
+
+  it('blocks entry with a one-day exclosure and expires it after ecological stages', () => {
+    const state = createSimulation(createContent(false), createInitialWorld(false), SEED);
+    const refuge: AcceptedIntervention = {
+      seatId: 'SEAT_A',
+      interventionId: 'intervention.fixture.refuge',
+      interventionTypeId: 'intervention.biological.place-refuge',
+      targetCellId: 'cell.study01.r0c1',
+      parameters: [],
+    };
+    const exclosure: AcceptedIntervention = {
+      seatId: 'SEAT_B',
+      interventionId: 'intervention.fixture.exclosure',
+      interventionTypeId: 'intervention.biological.temporary-exclosure',
+      targetCellId: 'cell.study01.r0c1',
+      parameters: [],
+    };
+
+    const withoutExclosure = resolveDay(state, [refuge]);
+    const withExclosure = resolveDay(state, [exclosure, refuge]);
+
+    expect(
+      withoutExclosure.state.populations.find(({ groupId }) => groupId.endsWith('.leafhoppers'))
+        ?.cellId,
+    ).toBe('cell.study01.r0c1');
+    expect(
+      withExclosure.state.populations.find(({ groupId }) => groupId.endsWith('.leafhoppers'))
+        ?.cellId,
+    ).toBe('cell.study01.r0c0');
+    expect(withExclosure.state.activeExclosures).toEqual([]);
+    expect(withExclosure.events.map(({ kind }) => kind)).toEqual(
+      expect.arrayContaining(['EXCLOSURE_PLACED', 'INTERVENTION_EFFECT_EXPIRED']),
+    );
+  });
+
+  it('keeps duration two active through the next day and then expires deterministically', () => {
+    const state = createSimulation(createContent(false), createInitialWorld(false), SEED);
+    const first = resolveDay(state, [
+      {
+        seatId: 'SEAT_B',
+        interventionId: 'intervention.fixture.refuge',
+        interventionTypeId: 'intervention.biological.place-refuge',
+        targetCellId: 'cell.study01.r0c1',
+        parameters: [],
+      },
+    ]);
+
+    const second = resolveDay(first.state, []);
+
+    expect(first.state.activeRefuges[0]?.activeThroughDay).toBe(2);
+    expect(second.state.day).toBe(3);
+    expect(second.state.activeRefuges).toEqual([]);
+    expect(second.state.habitatSuitability).toEqual([]);
+    expect(second.events).toContainEqual(
+      expect.objectContaining({
+        eventId: 'd2-s12-n1',
+        kind: 'INTERVENTION_EFFECT_EXPIRED',
+        payload: {
+          interventionId: 'intervention.fixture.refuge',
+          cellId: 'cell.study01.r0c1',
+          effectKind: 'REFUGE',
+        },
+      }),
+    );
+  });
+
+  it('executes compiled environment and population effects while no-intervention is empty', () => {
+    const content = createContent(false);
+    const contentWithPopulationEffect: SimulationContent = {
+      ...content,
+      interventions: content.interventions.map((definition) =>
+        definition.interventionTypeId === 'intervention.environment.shade-patch'
+          ? {
+              ...definition,
+              effects: [
+                ...definition.effects,
+                {
+                  kind: 'CHANGE_POPULATION' as const,
+                  contentId: 'organism.jp-paddy.leafhopper' as const,
+                  target: 'ALL_GROUPS' as const,
+                  delta: fixed(200, 'population_milli'),
+                },
+              ],
+            }
+          : definition,
+      ),
+    };
+    const state = createSimulation(contentWithPopulationEffect, createInitialWorld(false), SEED);
+    const baseline = resolveDay(state, []);
+    const noOp = resolveDay(state, [
+      {
+        seatId: 'SEAT_A',
+        interventionId: 'intervention.fixture.none',
+        interventionTypeId: 'intervention.environment.no-intervention',
+        parameters: [],
+      },
+    ]);
+    const applied = resolveDay(state, [
+      {
+        seatId: 'SEAT_A',
+        interventionId: 'intervention.fixture.shade',
+        interventionTypeId: 'intervention.environment.shade-patch',
+        targetCellId: 'cell.study01.r0c2',
+        parameters: [],
+      },
+    ]);
+
+    expect(hashSimulationState(noOp.state)).toBe(hashSimulationState(baseline.state));
+    expect(hashDomainEvents(noOp.events)).toBe(hashDomainEvents(baseline.events));
+    expect(
+      applied.state.populations.find(({ groupId }) => groupId.endsWith('.leafhoppers'))?.population
+        .value,
+    ).toBe(900);
+    expect(applied.events.map(({ kind }) => kind)).toEqual(
+      expect.arrayContaining(['ENVIRONMENT_CHANGED', 'POPULATION_CHANGED']),
+    );
+  });
+
+  it('rejects invalid targets, numeric parameters, and duplicate intervention IDs atomically', () => {
+    const content = createContent(false);
+    const parameterized: SimulationContent = {
+      ...content,
+      interventions: content.interventions.map((definition) =>
+        definition.interventionTypeId === 'intervention.environment.irrigate-patch'
+          ? {
+              ...definition,
+              parameters: [
+                {
+                  parameterId: 'parameter.fixture.quantity' as const,
+                  minimum: 1,
+                  maximum: 5,
+                  step: 2,
+                },
+              ],
+            }
+          : definition,
+      ),
+    };
+    const state = createSimulation(parameterized, createInitialWorld(false), SEED);
+    const before = hashSimulationState(state);
+
+    expect(() =>
+      resolveDay(state, [
+        {
+          seatId: 'SEAT_A',
+          interventionId: 'intervention.fixture.invalid-target',
+          interventionTypeId: 'intervention.biological.place-refuge',
+          targetCellId: 'cell.study01.missing',
+          parameters: [],
+        },
+      ]),
+    ).toThrowError(expect.objectContaining({ code: 'REFERENCE_MISSING' }));
+    expect(() =>
+      resolveDay(state, [
+        {
+          seatId: 'SEAT_A',
+          interventionId: 'intervention.fixture.invalid-parameter',
+          interventionTypeId: 'intervention.environment.irrigate-patch',
+          targetCellId: 'cell.study01.r0c0',
+          parameters: [{ parameterId: 'parameter.fixture.quantity', value: 4 }],
+        },
+      ]),
+    ).toThrowError(expect.objectContaining({ code: 'STATE_INVALID' }));
+    const duplicate: AcceptedIntervention = {
+      seatId: 'SEAT_A',
+      interventionId: 'intervention.fixture.duplicate',
+      interventionTypeId: 'intervention.environment.no-intervention',
+      parameters: [],
+    };
+    expect(() => resolveDay(state, [duplicate, { ...duplicate, seatId: 'SEAT_B' }])).toThrowError(
+      expect.objectContaining({ code: 'DUPLICATE_ID' }),
+    );
+    expect(hashSimulationState(state)).toBe(before);
+  });
+
+  it('produces identical intervention state and event hashes without mutating inputs', () => {
+    const state = createSimulation(createContent(false), createInitialWorld(false), SEED);
+    const interventions: AcceptedIntervention[] = [
+      {
+        seatId: 'SEAT_B',
+        interventionId: 'intervention.fixture.refuge',
+        interventionTypeId: 'intervention.biological.place-refuge',
+        targetCellId: 'cell.study01.r0c1',
+        parameters: [],
+      },
+    ];
+    const beforeState = hashSimulationState(state);
+    const beforeInterventions = canonicalSerialize(interventions);
+
+    const first = resolveDay(state, interventions);
+    const second = resolveDay(state, interventions);
+
+    expect(hashSimulationState(first.state)).toBe(hashSimulationState(second.state));
+    expect(hashDomainEvents(first.events)).toBe(hashDomainEvents(second.events));
+    expect(hashSimulationState(state)).toBe(beforeState);
+    expect(canonicalSerialize(interventions)).toBe(beforeInterventions);
   });
 
   it('does not freeze or otherwise mutate a valid mutable input graph', () => {
@@ -353,7 +628,98 @@ function createContent(reverse: boolean): SimulationContent {
     populationProgressions: reverse
       ? populationProgressions
       : [...populationProgressions].reverse(),
+    interventions: createInterventionDefinitions(reverse),
   };
+}
+
+function createInterventionDefinitions(
+  reverse: boolean,
+): readonly SimulationInterventionDefinition[] {
+  const definitions: SimulationInterventionDefinition[] = [
+    {
+      interventionTypeId: 'intervention.environment.irrigate-patch',
+      target: 'CELL',
+      parameters: [],
+      effects: [
+        {
+          kind: 'CHANGE_ENVIRONMENT',
+          variableId: 'environment.jp-paddy.water',
+          target: 'SELECTED_HEX',
+          delta: fixed(300, 'mm'),
+        },
+      ],
+    },
+    {
+      interventionTypeId: 'intervention.environment.drain-patch',
+      target: 'CELL',
+      parameters: [],
+      effects: [
+        {
+          kind: 'CHANGE_ENVIRONMENT',
+          variableId: 'environment.jp-paddy.water',
+          target: 'SELECTED_HEX',
+          delta: fixed(-300, 'mm'),
+        },
+      ],
+    },
+    {
+      interventionTypeId: 'intervention.environment.shade-patch',
+      target: 'CELL',
+      parameters: [],
+      effects: [
+        {
+          kind: 'CHANGE_ENVIRONMENT',
+          variableId: 'environment.jp-paddy.temperature',
+          target: 'SELECTED_HEX',
+          delta: fixed(-1_000, 'celsius_milli'),
+        },
+      ],
+    },
+    {
+      interventionTypeId: 'intervention.environment.no-intervention',
+      target: 'WORLD',
+      parameters: [],
+      effects: [],
+    },
+    {
+      interventionTypeId: 'intervention.biological.relocate-cluster',
+      target: 'ORGANISM_GROUP',
+      parameters: [],
+      effects: [{ kind: 'RELOCATE_GROUP' }],
+    },
+    {
+      interventionTypeId: 'intervention.biological.place-refuge',
+      target: 'CELL',
+      parameters: [],
+      effects: [
+        {
+          kind: 'PLACE_REFUGE',
+          beneficiaryContentIds: ['organism.jp-paddy.leafhopper'],
+          suitabilityBonus: fixed(700, 'ratio'),
+          durationDays: 2,
+        },
+      ],
+    },
+    {
+      interventionTypeId: 'intervention.biological.temporary-exclosure',
+      target: 'CELL',
+      parameters: [],
+      effects: [
+        {
+          kind: 'PLACE_EXCLOSURE',
+          excludedContentIds: ['organism.jp-paddy.leafhopper'],
+          durationDays: 1,
+        },
+      ],
+    },
+    {
+      interventionTypeId: 'intervention.biological.no-intervention',
+      target: 'WORLD',
+      parameters: [],
+      effects: [],
+    },
+  ];
+  return reverse ? [...definitions].reverse() : definitions;
 }
 
 function createInitialWorld(reverse: boolean): InitialWorld {

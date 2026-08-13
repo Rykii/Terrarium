@@ -1,4 +1,4 @@
-import { deepFreeze } from './canonical.js';
+import { canonicalSerialize, deepFreeze } from './canonical.js';
 import { canonicalStringCompare } from './ids.js';
 import {
   assertSimulationContent,
@@ -12,8 +12,10 @@ import {
   type EnvironmentProgressionRule,
   type EnvironmentVariableDefinition,
   type InitialWorld,
+  type InterventionEffectDefinition,
   type PopulationProgressionRule,
   type SimulationContent,
+  type SimulationInterventionDefinition,
   type SimulationSeed,
   type SimulationState,
   type StudyEvaluation,
@@ -73,6 +75,9 @@ export function createSimulation(
         cellId: group.cellId,
         population: cloneFixedPoint(group.population),
       })),
+    activeRefuges: [],
+    activeExclosures: [],
+    habitatSuitability: [],
     studyEvaluation: evaluation,
   };
 
@@ -84,15 +89,7 @@ export function normalizeAcceptedInterventions(
   interventions: readonly AcceptedIntervention[],
 ): readonly AcceptedIntervention[] {
   return interventions
-    .map((intervention) => ({
-      seatId: intervention.seatId,
-      interventionId: intervention.interventionId,
-      interventionTypeId: intervention.interventionTypeId,
-      targetId: intervention.targetId,
-      parameters: intervention.parameters
-        .map(({ parameterId, value }) => ({ parameterId, value }))
-        .sort((left, right) => canonicalStringCompare(left.parameterId, right.parameterId)),
-    }))
+    .map(normalizeAcceptedIntervention)
     .sort(
       (left, right) =>
         canonicalStringCompare(left.seatId, right.seatId) ||
@@ -125,7 +122,44 @@ function normalizeContent(content: SimulationContent): SimulationContent {
     populationProgressions: [...content.populationProgressions]
       .sort((left, right) => canonicalStringCompare(left.ruleId, right.ruleId))
       .map(normalizePopulationProgression),
+    interventions: [...content.interventions]
+      .sort((left, right) =>
+        canonicalStringCompare(left.interventionTypeId, right.interventionTypeId),
+      )
+      .map(normalizeInterventionDefinition),
   };
+}
+
+function normalizeAcceptedIntervention(intervention: AcceptedIntervention): AcceptedIntervention {
+  const base = {
+    seatId: intervention.seatId,
+    interventionId: intervention.interventionId,
+    parameters: intervention.parameters
+      .map(({ parameterId, value }) => ({ parameterId, value }))
+      .sort((left, right) => canonicalStringCompare(left.parameterId, right.parameterId)),
+  };
+  switch (intervention.interventionTypeId) {
+    case 'intervention.environment.irrigate-patch':
+    case 'intervention.environment.drain-patch':
+    case 'intervention.environment.shade-patch':
+    case 'intervention.biological.place-refuge':
+    case 'intervention.biological.temporary-exclosure':
+      return {
+        ...base,
+        interventionTypeId: intervention.interventionTypeId,
+        targetCellId: intervention.targetCellId,
+      };
+    case 'intervention.biological.relocate-cluster':
+      return {
+        ...base,
+        interventionTypeId: intervention.interventionTypeId,
+        targetGroupId: intervention.targetGroupId,
+        destinationCellId: intervention.destinationCellId,
+      };
+    case 'intervention.environment.no-intervention':
+    case 'intervention.biological.no-intervention':
+      return { ...base, interventionTypeId: intervention.interventionTypeId };
+  }
 }
 
 function normalizeEnvironmentVariable(
@@ -174,6 +208,64 @@ function normalizePopulationProgression(
     minimumPopulation: cloneFixedPoint(rule.minimumPopulation),
     maximumPopulation: cloneFixedPoint(rule.maximumPopulation),
   };
+}
+
+function normalizeInterventionDefinition(
+  definition: SimulationInterventionDefinition,
+): SimulationInterventionDefinition {
+  return {
+    interventionTypeId: definition.interventionTypeId,
+    target: definition.target,
+    parameters: [...definition.parameters]
+      .sort((left, right) => canonicalStringCompare(left.parameterId, right.parameterId))
+      .map(({ parameterId, minimum, maximum, step }) => ({
+        parameterId,
+        minimum,
+        maximum,
+        step,
+      })),
+    effects: definition.effects
+      .map(cloneInterventionEffect)
+      .sort((left, right) =>
+        canonicalStringCompare(canonicalSerialize(left), canonicalSerialize(right)),
+      ),
+  };
+}
+
+function cloneInterventionEffect(
+  effect: InterventionEffectDefinition,
+): InterventionEffectDefinition {
+  switch (effect.kind) {
+    case 'CHANGE_ENVIRONMENT':
+      return {
+        kind: effect.kind,
+        variableId: effect.variableId,
+        target: effect.target,
+        delta: cloneFixedPoint(effect.delta),
+      };
+    case 'CHANGE_POPULATION':
+      return {
+        kind: effect.kind,
+        contentId: effect.contentId,
+        target: effect.target,
+        delta: cloneFixedPoint(effect.delta),
+      };
+    case 'RELOCATE_GROUP':
+      return { kind: effect.kind };
+    case 'PLACE_REFUGE':
+      return {
+        kind: effect.kind,
+        beneficiaryContentIds: [...effect.beneficiaryContentIds].sort(canonicalStringCompare),
+        suitabilityBonus: cloneFixedPoint(effect.suitabilityBonus),
+        durationDays: effect.durationDays,
+      };
+    case 'PLACE_EXCLOSURE':
+      return {
+        kind: effect.kind,
+        excludedContentIds: [...effect.excludedContentIds].sort(canonicalStringCompare),
+        durationDays: effect.durationDays,
+      };
+  }
 }
 
 function cloneFixedPoint(value: {

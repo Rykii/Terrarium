@@ -13,11 +13,29 @@ export type OrganismGroupId = `group.${string}.${string}`;
 export type EnvironmentVariableId = `environment.${string}.${string}`;
 export type RuleId = `rule.${string}.${string}`;
 export type InterventionId = `intervention.${string}.${string}`;
-export type InterventionTypeId = `intervention-type.${string}.${string}`;
 export type HypothesisId = `hypothesis.${string}.${string}`;
 export type ParameterId = `parameter.${string}.${string}`;
 export type ReasonId = `reason.${string}.${string}`;
 export type DomainEventId = `d${number}-s${number}-n${number}`;
+
+export const INTERVENTION_TYPE_IDS = [
+  'intervention.environment.irrigate-patch',
+  'intervention.environment.drain-patch',
+  'intervention.environment.shade-patch',
+  'intervention.environment.no-intervention',
+  'intervention.biological.relocate-cluster',
+  'intervention.biological.place-refuge',
+  'intervention.biological.temporary-exclosure',
+  'intervention.biological.no-intervention',
+] as const;
+
+export type InterventionTypeId = (typeof INTERVENTION_TYPE_IDS)[number];
+export type EnvironmentCellInterventionTypeId =
+  | 'intervention.environment.irrigate-patch'
+  | 'intervention.environment.drain-patch'
+  | 'intervention.environment.shade-patch';
+export type NoInterventionTypeId =
+  'intervention.environment.no-intervention' | 'intervention.biological.no-intervention';
 
 export type ObserverRole = 'ENVIRONMENTAL' | 'BIOLOGICAL';
 export type SeatId = 'SEAT_A' | 'SEAT_B';
@@ -68,6 +86,49 @@ export interface PopulationProgressionRule {
   readonly maximumPopulation: FixedPoint;
 }
 
+export interface InterventionNumericParameterDefinition {
+  readonly parameterId: ParameterId;
+  readonly minimum: number;
+  readonly maximum: number;
+  readonly step: number;
+}
+
+/** Exhaustive Vertical Slice compiler-to-core effect contract; it is not a script or buff model. */
+export type InterventionEffectDefinition =
+  | Readonly<{
+      kind: 'CHANGE_ENVIRONMENT';
+      variableId: EnvironmentVariableId;
+      target: 'SELECTED_HEX' | 'ALL_CELLS';
+      delta: FixedPoint;
+    }>
+  | Readonly<{
+      kind: 'CHANGE_POPULATION';
+      contentId: EntityContentId;
+      target: 'SELECTED_GROUP' | 'ALL_GROUPS';
+      delta: FixedPoint;
+    }>
+  | Readonly<{
+      kind: 'RELOCATE_GROUP';
+    }>
+  | Readonly<{
+      kind: 'PLACE_REFUGE';
+      beneficiaryContentIds: readonly EntityContentId[];
+      suitabilityBonus: FixedPoint;
+      durationDays: number;
+    }>
+  | Readonly<{
+      kind: 'PLACE_EXCLOSURE';
+      excludedContentIds: readonly EntityContentId[];
+      durationDays: number;
+    }>;
+
+export interface SimulationInterventionDefinition {
+  readonly interventionTypeId: InterventionTypeId;
+  readonly target: 'WORLD' | 'CELL' | 'ORGANISM_GROUP';
+  readonly parameters: readonly InterventionNumericParameterDefinition[];
+  readonly effects: readonly InterventionEffectDefinition[];
+}
+
 export interface SimulationContent {
   readonly schemaVersion: 1;
   readonly engineContractVersion: typeof ENGINE_CONTRACT_VERSION;
@@ -77,6 +138,7 @@ export interface SimulationContent {
   readonly environmentVariables: readonly EnvironmentVariableDefinition[];
   readonly environmentProgressions: readonly EnvironmentProgressionRule[];
   readonly populationProgressions: readonly PopulationProgressionRule[];
+  readonly interventions: readonly SimulationInterventionDefinition[];
 }
 
 export interface InitialEnvironmentValue {
@@ -134,6 +196,29 @@ export interface PopulationGroupState {
   readonly population: FixedPoint;
 }
 
+export interface ActiveRefugeState {
+  readonly interventionId: InterventionId;
+  readonly cellId: CellId;
+  readonly beneficiaryContentIds: readonly EntityContentId[];
+  readonly suitabilityBonus: FixedPoint;
+  /** Inclusive resolution day on which this refuge is last active. */
+  readonly activeThroughDay: number;
+}
+
+export interface ActiveExclosureState {
+  readonly interventionId: InterventionId;
+  readonly cellId: CellId;
+  readonly excludedContentIds: readonly EntityContentId[];
+  /** Inclusive resolution day on which this exclosure is last active. */
+  readonly activeThroughDay: number;
+}
+
+export interface HabitatSuitabilityState {
+  readonly groupId: OrganismGroupId;
+  readonly cellId: CellId;
+  readonly score: FixedPoint;
+}
+
 export type StudyOutcome = 'STABLE' | 'RECOVERING' | 'DECLINING' | 'COLLAPSED' | 'INCONCLUSIVE';
 
 export interface StudyEvaluation {
@@ -149,22 +234,49 @@ export interface SimulationState {
   readonly content: SimulationContent;
   readonly world: HexWorldState;
   readonly populations: readonly PopulationGroupState[];
+  readonly activeRefuges: readonly ActiveRefugeState[];
+  readonly activeExclosures: readonly ActiveExclosureState[];
+  readonly habitatSuitability: readonly HabitatSuitabilityState[];
   readonly studyEvaluation: StudyEvaluation;
 }
 
-export interface InterventionParameter {
+export interface InterventionNumericParameter {
   readonly parameterId: ParameterId;
   readonly value: number;
 }
 
-/** A command that has already passed transport, role, phase, and capacity checks. */
-export interface AcceptedIntervention {
+interface AcceptedInterventionBase<TType extends InterventionTypeId> {
   readonly seatId: SeatId;
   readonly interventionId: InterventionId;
-  readonly interventionTypeId: InterventionTypeId;
-  readonly targetId: string;
-  readonly parameters: readonly InterventionParameter[];
+  readonly interventionTypeId: TType;
+  /** Server-validated, compiled integer parameter values only. */
+  readonly parameters: readonly InterventionNumericParameter[];
 }
+
+/**
+ * A command that has already passed transport, role, phase, and capacity checks on the server.
+ * Core still checks stable IDs, live references, numeric bounds, uniqueness, and canonical order.
+ */
+export type AcceptedIntervention =
+  | Readonly<
+      AcceptedInterventionBase<EnvironmentCellInterventionTypeId> & {
+        targetCellId: CellId;
+      }
+    >
+  | Readonly<
+      AcceptedInterventionBase<'intervention.biological.relocate-cluster'> & {
+        targetGroupId: OrganismGroupId;
+        destinationCellId: CellId;
+      }
+    >
+  | Readonly<
+      AcceptedInterventionBase<
+        'intervention.biological.place-refuge' | 'intervention.biological.temporary-exclosure'
+      > & {
+        targetCellId: CellId;
+      }
+    >
+  | Readonly<AcceptedInterventionBase<NoInterventionTypeId>>;
 
 export const SIMULATION_STAGES = [
   'APPLY_ACCEPTED_INTERVENTIONS',
@@ -210,6 +322,28 @@ export interface DomainEventPayloadByKind {
     readonly contentId: EntityContentId;
     readonly fromCellId: CellId;
     readonly toCellId: CellId;
+  };
+  readonly REFUGE_PLACED: {
+    readonly interventionId: InterventionId;
+    readonly cellId: CellId;
+    readonly suitabilityBonus: number;
+    readonly durationDays: number;
+  };
+  readonly EXCLOSURE_PLACED: {
+    readonly interventionId: InterventionId;
+    readonly cellId: CellId;
+    readonly durationDays: number;
+  };
+  readonly POPULATION_CHANGED: {
+    readonly groupId: OrganismGroupId;
+    readonly cellId: CellId;
+    readonly fromPopulation: number;
+    readonly toPopulation: number;
+  };
+  readonly INTERVENTION_EFFECT_EXPIRED: {
+    readonly interventionId: InterventionId;
+    readonly cellId: CellId;
+    readonly effectKind: 'REFUGE' | 'EXCLOSURE';
   };
   readonly FEEDING_OCCURRED: {
     readonly actorGroupId: OrganismGroupId;
