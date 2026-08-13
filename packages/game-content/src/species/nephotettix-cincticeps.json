@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "nephotettix-cincticeps",
+  "rosterSlot": "green-rice-leafhopper",
+  "contentStatus": "SCIENCE_GATE_PASS",
+  "scientificName": "Nephotettix cincticeps",
+  "names": { "zh-Hans": "黑尾叶蝉", "ja": "ツマグロヨコバイ", "en": "green rice leafhopper" },
+  "science": {
+    "claimIds": ["claim-leafhopper-taxonomy", "claim-leafhopper-kanto-paddy", "claim-leafhopper-feeds-rice", "claim-spider-eats-leafhopper"],
+    "playerFacts": [
+      { "text": "黑尾叶蝉在关东水田有直接记录，并取食水稻维管组织。", "claimIds": ["claim-leafhopper-kanto-paddy", "claim-leafhopper-feeds-rice"] },
+      { "text": "拟环纹豹蛛在东京水田的直接观察中捕食过黑尾叶蝉。", "claimIds": ["claim-spider-eats-leafhopper"] }
+    ],
+    "limitations": ["不把病毒传播、真实经济损失或田间密度阈值纳入 Study 01。"]
+  },
+  "gameplay": {
+    "role": "PRIMARY_CONSUMER",
+    "modelEntity": "leafhopper-population",
+    "parameters": {
+      "initialPopulationUnits": { "value": 12, "unit": "abstract population units", "classification": "GAMEPLAY_ONLY", "rationale": "Starts below immediate collapse pressure while leaving a visible trend." },
+      "dailyNetGrowth": { "value": 0.11, "unit": "fraction per suitable day", "classification": "GAMEPLAY_ONLY", "rationale": "Compresses reproduction and mortality into one study-scale response." },
+      "feedingPressure": { "value": 0.05, "unit": "pressure per population unit", "classification": "GAMEPLAY_ONLY", "rationale": "Represents feeding direction only; not a measured damage coefficient." }
+    }
+  }
+}

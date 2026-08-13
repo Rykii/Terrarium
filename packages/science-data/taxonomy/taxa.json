@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-08-13",
+  "taxa": [
+    {
+      "id": "oryza-sativa",
+      "acceptedName": "Oryza sativa",
+      "authority": "L.",
+      "rank": "species",
+      "acceptedStatus": "ACCEPTED",
+      "kingdom": "Plantae",
+      "phylum": "Streptophyta",
+      "class": "Equisetopsida",
+      "order": "Poales",
+      "family": "Poaceae",
+      "commonNames": { "zh-Hans": "水稻", "ja": "イネ", "en": "rice" },
+      "nameHistory": [
+        { "name": "Oryza palustris Salisb.", "relationship": "homotypic_synonym_illegitimate" },
+        { "name": "Oryza communissima Lour.", "relationship": "heterotypic_synonym" }
+      ],
+      "nameHistoryScope": "REPRESENTATIVE_ONLY",
+      "sourceIds": ["src-powo-oryza-sativa"],
+      "claimIds": ["claim-rice-taxonomy"],
+      "scienceGate": {
+        "overall": "PASS",
+        "taxonomy": "PASS",
+        "geography": "PASS",
+        "habitat": "PASS",
+        "dietInteraction": "PASS",
+        "gameplayAbstraction": "PASS",
+        "decision": "Accepted producer for the Kanto cultivated-paddy slice."
+      }
+    },
+    {
+      "id": "nephotettix-cincticeps",
+      "acceptedName": "Nephotettix cincticeps",
+      "authority": "(Uhler, 1896)",
+      "rank": "species",
+      "acceptedStatus": "ACCEPTED",
+      "kingdom": "Animalia",
+      "phylum": "Arthropoda",
+      "class": "Insecta",
+      "order": "Hemiptera",
+      "family": "Cicadellidae",
+      "commonNames": { "zh-Hans": "黑尾叶蝉", "ja": "ツマグロヨコバイ", "en": "green rice leafhopper" },
+      "nameHistory": [
+        { "name": "Selenocephalus cincticeps Uhler, 1896", "relationship": "original_combination" },
+        { "name": "Paramesus cincticeps (Uhler, 1896)", "relationship": "historical_combination" },
+        { "name": "Nephotettix apicalis cincticeps (Uhler, 1896)", "relationship": "historical_combination" },
+        { "name": "Nephotettix bipunctatus cincticeps (Uhler, 1896)", "relationship": "historical_combination" }
+      ],
+      "nameHistoryScope": "NOMENCLATURAL_HISTORY",
+      "sourceIds": ["src-wad-nephotettix-cincticeps"],
+      "claimIds": ["claim-leafhopper-taxonomy"],
+      "scienceGate": {
+        "overall": "PASS",
+        "taxonomy": "PASS",
+        "geography": "PASS",
+        "habitat": "PASS",
+        "dietInteraction": "PASS",
+        "gameplayAbstraction": "PASS",
+        "decision": "Accepted consumer; host feeding and local predator link have direct evidence."
+      }
+    },
+    {
+      "id": "chironomus-kiiensis",
+      "acceptedName": "Chironomus kiiensis",
+      "authority": "Tokunaga, 1936",
+      "rank": "species",
+      "acceptedStatus": "DISPUTED_APPLICATION",
+      "kingdom": "Animalia",
+      "phylum": "Arthropoda",
+      "class": "Insecta",
+      "order": "Diptera",
+      "family": "Chironomidae",
+      "commonNames": { "zh-Hans": "摇蚊（候选种）", "ja": "ウスイロユスリカ", "en": "non-biting midge (candidate species)" },
+      "nameHistory": [
+        { "name": "Chironomus striatipennis Kieffer, 1910", "relationship": "proposed_junior_synonymy_later_disputed" },
+        { "name": "Chironomus pallidinubeculosus Tokunaga, 1964", "relationship": "incorrect_historical_synonymy" },
+        { "name": "Chironomus calipterus sensu some authors", "relationship": "misidentification" }
+      ],
+      "nameHistoryScope": "CONTESTED_HISTORY",
+      "taxonomicCaution": "GBIF retains the species, but barcode studies and the 2025 expert revision show multiple lineages under the name. The type-material location is unknown, so the common Japanese molecular form cannot be proven conspecific with Tokunaga's name-bearing population. Do not expose species-level biology or Kanto occurrence as fact.",
+      "sourceIds": ["src-gbif-chironomus-kiiensis", "src-pramual-et-al-2016", "src-martin-kiiensis-2025"],
+      "claimIds": ["claim-midge-name-listed", "claim-midge-identity-unresolved"],
+      "scienceGate": {
+        "overall": "HOLD",
+        "taxonomy": "HOLD",
+        "geography": "HOLD",
+        "habitat": "HOLD",
+        "dietInteraction": "HOLD",
+        "gameplayAbstraction": "PASS",
+        "decision": "Excluded as a player-facing species. The fifth vertical-slice slot is implemented only as the explicitly labelled paddy-chironomid functional proxy; re-review requires a modern revision tying Kanto vouchers to the name-bearing taxon."
+      }
+    },
+    {
+      "id": "pardosa-pseudoannulata",
+      "acceptedName": "Pardosa pseudoannulata",
+      "authority": "(Bösenberg & Strand, 1906)",
+      "rank": "species",
+      "acceptedStatus": "ACCEPTED",
+      "kingdom": "Animalia",
+      "phylum": "Arthropoda",
+      "class": "Arachnida",
+      "order": "Araneae",
+      "family": "Lycosidae",
+      "commonNames": { "zh-Hans": "拟环纹豹蛛", "ja": "キクヅキコモリグモ", "en": "pond wolf spider" },
+      "nameHistory": [
+        { "name": "Tarentula pseudoannulata Bösenberg & Strand, 1906", "relationship": "original_combination" },
+        { "name": "Lycosa pseudoannulata (Bösenberg & Strand, 1906)", "relationship": "historical_combination" },
+        { "name": "Avicosa pseudoannulata (Bösenberg & Strand, 1906)", "relationship": "historical_combination" },
+        { "name": "Lycosa doenitzi Bösenberg & Strand, 1906", "relationship": "junior_synonym" },
+        { "name": "Lycosa innominabilis Dönitz & Strand, 1906", "relationship": "junior_synonym" },
+        { "name": "Lycosa subtarentula Dönitz & Strand, 1906", "relationship": "junior_synonym" },
+        { "name": "Lycosa annandalei Gravely, 1924", "relationship": "junior_synonym" },
+        { "name": "Lycosa basiri Dyal, 1935", "relationship": "junior_synonym" },
+        { "name": "Lycosa pseudoterricola Schenkel, 1936", "relationship": "junior_synonym" },
+        { "name": "Lycosa cinnameovittata Schenkel, 1963", "relationship": "junior_synonym" }
+      ],
+      "nameHistoryScope": "WSC_SYNONYMY",
+      "sourceIds": ["src-wsc-pardosa-pseudoannulata"],
+      "claimIds": ["claim-spider-taxonomy"],
+      "scienceGate": {
+        "overall": "PASS",
+        "taxonomy": "PASS",
+        "geography": "PASS",
+        "habitat": "PASS",
+        "dietInteraction": "PASS",
+        "gameplayAbstraction": "PASS",
+        "decision": "Accepted predator with direct Kanto field observations."
+      }
+    },
+    {
+      "id": "dryophytes-leopardus",
+      "acceptedName": "Dryophytes leopardus",
+      "authority": "Shimada & Matsui, 2025",
+      "rank": "species",
+      "acceptedStatus": "ACCEPTED",
+      "kingdom": "Animalia",
+      "phylum": "Chordata",
+      "class": "Amphibia",
+      "order": "Anura",
+      "family": "Hylidae",
+      "commonNames": { "zh-Hans": "东日本树蛙", "ja": "ヒガシニホンアマガエル", "en": "East Japan tree frog" },
+      "nameHistory": [
+        { "name": "Hyla japonica sensu eastern and northern Japanese populations", "relationship": "historical_identification_before_split" },
+        { "name": "Dryophytes japonicus sensu eastern and northern Japanese populations", "relationship": "historical_identification_before_split" },
+        { "name": "Dryophytes japonicus Clade A", "relationship": "pre_description_lineage_label" }
+      ],
+      "nameHistoryScope": "POPULATION_SPLIT_NOT_GLOBAL_SYNONYMY",
+      "taxonomicCaution": "The historical names apply only sensu the eastern/northern populations. Dryophytes japonicus remains a valid separate species; it is not a wholesale synonym of D. leopardus.",
+      "sourceIds": ["src-shimada-et-al-2025", "src-asw-dryophytes-leopardus"],
+      "claimIds": ["claim-frog-taxonomy"],
+      "scienceGate": {
+        "overall": "PASS",
+        "taxonomy": "PASS",
+        "geography": "PASS",
+        "habitat": "PASS",
+        "dietInteraction": "PASS",
+        "gameplayAbstraction": "PASS",
+        "decision": "Accepted. The 2025 revision explicitly covers Kanto and supplies natural-history evidence; legacy records must be interpreted by geography."
+      }
+    }
+  ]
+}

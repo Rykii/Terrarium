@@ -1,0 +1,292 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-08-13",
+  "claims": [
+    {
+      "id": "claim-rice-taxonomy",
+      "subjectId": "oryza-sativa",
+      "category": "TAXONOMY",
+      "statement": "Oryza sativa L. is an accepted species name; it was first published in 1753.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-powo-oryza-sativa"],
+      "locator": "Accepted-name header and publication statement",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-rice-japan-kanto",
+      "subjectId": "oryza-sativa",
+      "category": "GEOGRAPHY",
+      "statement": "Cultivated Oryza sativa occurs in Japan, including an irrigated experimental paddy in Fuchu, Tokyo.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-powo-oryza-sativa", "src-ishijima-et-al-2006"],
+      "locator": "POWO distribution; Ishijima et al. methods, p.196",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-rice-paddy-habitat",
+      "subjectId": "oryza-sativa",
+      "category": "HABITAT",
+      "statement": "Rice is the planted producer structuring the irrigated paddy habitat in the focal Kanto field evidence.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-ishijima-et-al-2006"],
+      "locator": "Methods: rice seedlings, irrigation and planting density, p.196",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-model-rice-producer",
+      "subjectId": "oryza-sativa",
+      "category": "MODEL",
+      "statement": "The simulation treats planted Oryza sativa as the primary-producer and vegetation-structure layer of the cultivated paddy.",
+      "evidenceLevel": "SCIENCE_INFORMED_MODEL",
+      "confidence": "HIGH",
+      "sourceIds": ["src-powo-oryza-sativa", "src-ishijima-et-al-2006"],
+      "locator": "POWO growth-form statement; Ishijima et al. paddy methods",
+      "playerFactEligible": false
+    },
+    {
+      "id": "claim-leafhopper-taxonomy",
+      "subjectId": "nephotettix-cincticeps",
+      "category": "TAXONOMY",
+      "statement": "Nephotettix cincticeps (Uhler, 1896) is the current combination; Selenocephalus cincticeps Uhler, 1896 is the original combination.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-wad-nephotettix-cincticeps"],
+      "locator": "Nomenclature entries",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-leafhopper-kanto-paddy",
+      "subjectId": "nephotettix-cincticeps",
+      "category": "GEOGRAPHY",
+      "statement": "Nephotettix cincticeps was recorded in a rice paddy in Fuchu, Tokyo during July-September.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-ishijima-et-al-2006"],
+      "locator": "Study site, sampling and results, pp.196-198",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-leafhopper-feeds-rice",
+      "subjectId": "nephotettix-cincticeps",
+      "category": "DIET",
+      "statement": "Nephotettix cincticeps feeds from rice vascular tissues, with stylets inserted into both phloem sieve tubes and xylem vessels.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-oya-1980"],
+      "locator": "Abstract",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-midge-name-listed",
+      "subjectId": "chironomus-kiiensis",
+      "category": "TAXONOMY",
+      "statement": "Chironomus kiiensis Tokunaga, 1936 remains listed at species rank by GBIF, based on the 1936 original description.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "MEDIUM",
+      "sourceIds": ["src-gbif-chironomus-kiiensis"],
+      "locator": "Name and published-in fields",
+      "playerFactEligible": false
+    },
+    {
+      "id": "claim-midge-identity-unresolved",
+      "subjectId": "chironomus-kiiensis",
+      "category": "TAXONOMY",
+      "statement": "The application of the name Chironomus kiiensis is unresolved: Japanese material assigned to it contains divergent sequence groups, prior synonymy with C. striatipennis is disputed, and the location of type material is unknown.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-pramual-et-al-2016", "src-martin-kiiensis-2025"],
+      "locator": "Pramual et al. abstract; Martin taxon note and molecular section",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-midge-kanto-historical-record",
+      "subjectId": "chironomus-kiiensis",
+      "category": "GEOGRAPHY",
+      "statement": "A three-year study roughly 50 km north of Tokyo reported a dominant paddy midge under the spelling Chironomus kiensis, but its identity cannot safely be mapped to C. kiiensis under the current taxonomic uncertainty.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "LOW",
+      "sourceIds": ["src-ikeshoji-et-al-1980", "src-martin-kiiensis-2025"],
+      "locator": "Ikeshoji et al. abstract; Martin identity caveat",
+      "playerFactEligible": false
+    },
+    {
+      "id": "claim-midge-paddy-functional-group",
+      "subjectId": "paddy-chironomid-guild",
+      "category": "HABITAT",
+      "statement": "Chironomid midges can be abundant in Kanto rice paddies, and mid-season drainage reduced their populations in the cited field study.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-ikeshoji-et-al-1980"],
+      "locator": "Abstract",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-midge-detritus-historical",
+      "subjectId": "chironomus-kiiensis",
+      "category": "DIET",
+      "statement": "Larvae historically identified as Chironomus kiiensis were described as detritus-feeding, but the biological observation cannot be assigned securely to the name-bearing species.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "LOW",
+      "sourceIds": ["src-ishii-et-al-1995", "src-martin-kiiensis-2025"],
+      "locator": "Ishii et al. abstract; Martin identity caveat",
+      "playerFactEligible": false
+    },
+    {
+      "id": "claim-midge-life-cycle-historical",
+      "subjectId": "chironomus-kiiensis",
+      "category": "LIFE_HISTORY",
+      "statement": "A western-Japan population historically identified as Chironomus kiiensis completed aquatic larval development and emerged as adults, but its numerical development times are not transferable to a Kanto species model.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "LOW",
+      "sourceIds": ["src-maeda-yano-1998", "src-martin-kiiensis-2025"],
+      "locator": "Repository abstract; Martin identity caveat",
+      "playerFactEligible": false
+    },
+    {
+      "id": "claim-spider-taxonomy",
+      "subjectId": "pardosa-pseudoannulata",
+      "category": "TAXONOMY",
+      "statement": "Pardosa pseudoannulata (Bösenberg & Strand, 1906) is an accepted species in the World Spider Catalog; the original combination was Tarentula pseudoannulata.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-wsc-pardosa-pseudoannulata"],
+      "locator": "Accepted-name header and taxonomic references",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-spider-japan-kanto-paddy",
+      "subjectId": "pardosa-pseudoannulata",
+      "category": "GEOGRAPHY",
+      "statement": "Pardosa pseudoannulata occurs in Japan and was a major predator in the studied Fuchu, Tokyo rice paddy.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-wsc-pardosa-pseudoannulata", "src-ishijima-et-al-2006"],
+      "locator": "WSC distribution; Ishijima et al. methods, p.196",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-spider-microhabitat",
+      "subjectId": "pardosa-pseudoannulata",
+      "category": "HABITAT",
+      "statement": "In the Fuchu paddy, Pardosa pseudoannulata commonly occupied the bases of rice tillers.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-ishijima-et-al-2006"],
+      "locator": "Study site description, p.196",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-spider-eats-leafhopper",
+      "subjectId": "pardosa-pseudoannulata",
+      "category": "INTERACTION",
+      "statement": "Direct field observations found Nephotettix cincticeps among prey of Pardosa pseudoannulata; it was the most numerous prey item overall in the survey.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-ishijima-et-al-2006"],
+      "locator": "Abstract and results, pp.195, 198-199",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-spider-eats-chironomids",
+      "subjectId": "pardosa-pseudoannulata",
+      "category": "INTERACTION",
+      "statement": "Direct field observations found chironomid midges among prey of Pardosa pseudoannulata; the prey were identified at family/group level, not as C. kiiensis.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-ishijima-et-al-2006"],
+      "locator": "Abstract and discussion, pp.195, 198-199",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-frog-taxonomy",
+      "subjectId": "dryophytes-leopardus",
+      "category": "TAXONOMY",
+      "statement": "Dryophytes leopardus Shimada & Matsui, 2025 is an accepted species described from the northeastern/eastern Japanese lineage formerly included within D. japonicus.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-shimada-et-al-2025", "src-asw-dryophytes-leopardus"],
+      "locator": "Original description; ASW accepted entry",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-frog-kanto-range",
+      "subjectId": "dryophytes-leopardus",
+      "category": "GEOGRAPHY",
+      "statement": "The described range of Dryophytes leopardus explicitly includes every Kanto prefecture and Tokyo Metropolis.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-shimada-et-al-2025"],
+      "locator": "Range, p.77",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-frog-habitat-breeding",
+      "subjectId": "dryophytes-leopardus",
+      "category": "HABITAT",
+      "statement": "Dryophytes leopardus uses paddy fields, forests, wetlands and gardens, and breeds in still-water habitats including rice fields, ponds and ditches during spring and summer.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-shimada-et-al-2025"],
+      "locator": "Natural history, p.78",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-frog-water-retention",
+      "subjectId": "dryophytes-leopardus",
+      "category": "HABITAT",
+      "statement": "In Tokyo and Kanagawa paddy surveys, occurrence of the eastern Japanese tree-frog lineage was positively associated with paddy water retention and surrounding forest.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "MEDIUM",
+      "sourceIds": ["src-osawa-et-al-2026", "src-shimada-et-al-2025"],
+      "locator": "Osawa et al. abstract; Shimada et al. Kanto range",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-frog-order-level-diet",
+      "subjectId": "dryophytes-leopardus",
+      "category": "DIET",
+      "statement": "A traditional-paddy stomach-content study recovered prey from multiple arthropod orders in Dryophytes leopardus, including Hemiptera, Diptera, Araneae, Coleoptera, Hymenoptera and Lepidoptera.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-eguchi-et-al-2025"],
+      "locator": "Table 2 and results, pp.89-90",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-frog-no-species-prey-edge",
+      "subjectId": "dryophytes-leopardus",
+      "category": "LIMITATION",
+      "statement": "The cited frog diet evidence identifies most prey only to order, so it does not establish predation on Nephotettix cincticeps, Chironomus kiiensis or Pardosa pseudoannulata specifically.",
+      "evidenceLevel": "SCIENTIFIC_FACT",
+      "confidence": "HIGH",
+      "sourceIds": ["src-eguchi-et-al-2025"],
+      "locator": "Methods, pp.87-88; Table 2",
+      "playerFactEligible": true
+    },
+    {
+      "id": "claim-model-chironomid-spider-subsidy",
+      "subjectId": "paddy-chironomid-guild",
+      "category": "MODEL",
+      "statement": "The model may use early-season paddy chironomids as alternative prey contributing to wolf-spider food availability; it must not label the modeled guild C. kiiensis.",
+      "evidenceLevel": "SCIENCE_INFORMED_MODEL",
+      "confidence": "MEDIUM",
+      "sourceIds": ["src-ishijima-et-al-2006", "src-ikeshoji-et-al-1980"],
+      "locator": "Ishijima et al. discussion; Ikeshoji et al. abstract",
+      "playerFactEligible": false
+    },
+    {
+      "id": "claim-model-frog-prey-index",
+      "subjectId": "dryophytes-leopardus",
+      "category": "MODEL",
+      "statement": "The model may link adult frog condition to a broad small-arthropod prey index, but not to a scientifically asserted species-specific edge within this five-taxon roster.",
+      "evidenceLevel": "SCIENCE_INFORMED_MODEL",
+      "confidence": "HIGH",
+      "sourceIds": ["src-eguchi-et-al-2025"],
+      "locator": "Order-level stomach-content results",
+      "playerFactEligible": false
+    }
+  ]
+}

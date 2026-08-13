@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "study-01-a-living-paddy-evidence",
+  "researchQuestion": "Can this miniature paddy ecosystem remain stable under limited intervention?",
+  "mappings": [
+    {
+      "id": "map-rice-leafhopper",
+      "evidenceClaimIds": ["claim-leafhopper-feeds-rice"],
+      "model": "Aggregate leafhopper pressure decreases rice condition.",
+      "abstraction": "Daily pressure replaces continuous individual feeding.",
+      "confidence": "HIGH",
+      "parameterClass": "GAMEPLAY_ONLY"
+    },
+    {
+      "id": "map-spider-leafhopper",
+      "evidenceClaimIds": ["claim-spider-eats-leafhopper"],
+      "model": "A spider population can remove nearby leafhopper population units.",
+      "abstraction": "One-hex daily encounters and removal caps are invented study parameters.",
+      "confidence": "HIGH",
+      "parameterClass": "GAMEPLAY_ONLY"
+    },
+    {
+      "id": "map-water-chironomid-spider",
+      "evidenceClaimIds": ["claim-midge-paddy-functional-group", "claim-spider-eats-chironomids", "claim-model-chironomid-spider-subsidy"],
+      "model": "Retained shallow water supports a paddy-chironomid guild whose emergence contributes to spider food availability.",
+      "abstraction": "The guild is not Chironomus kiiensis; emergence and food conversion values are invented.",
+      "confidence": "MEDIUM",
+      "parameterClass": "GAMEPLAY_ONLY"
+    },
+    {
+      "id": "map-water-vegetation-frog",
+      "evidenceClaimIds": ["claim-frog-habitat-breeding", "claim-frog-water-retention", "claim-model-frog-prey-index"],
+      "model": "Retained still water, vegetated edge and a broad arthropod index determine modeled frog habitat condition.",
+      "abstraction": "Weighted suitability and three-day delayed stress are invented. No roster-species prey edge is implied.",
+      "confidence": "HIGH",
+      "parameterClass": "GAMEPLAY_ONLY"
+    }
+  ],
+  "excludedAssertions": [
+    {
+      "assertion": "The Kanto paddy midge in the game is Chironomus kiiensis.",
+      "reason": "Taxon application is unresolved and the Kanto historical record cannot be tied securely to the name-bearing taxon.",
+      "claimIds": ["claim-midge-identity-unresolved", "claim-midge-kanto-historical-record"]
+    },
+    {
+      "assertion": "Dryophytes leopardus specifically eats any of the other four roster entries.",
+      "reason": "Available direct stomach evidence is predominantly order-level.",
+      "claimIds": ["claim-frog-no-species-prey-edge"]
+    }
+  ]
+}

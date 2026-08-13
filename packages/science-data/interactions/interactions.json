@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "interactions": [
+    {
+      "id": "interaction-leafhopper-feeds-rice",
+      "sourceId": "nephotettix-cincticeps",
+      "type": "HERBIVORY",
+      "targetId": "oryza-sativa",
+      "evidence": "DIRECT",
+      "confidence": "HIGH",
+      "claimIds": ["claim-leafhopper-feeds-rice"],
+      "modelDirection": "More leafhopper feeding pressure can reduce modeled rice condition.",
+      "abstraction": "Daily aggregate pressure replaces individual stylet events; all magnitudes are GAMEPLAY_ONLY."
+    },
+    {
+      "id": "interaction-spider-predates-leafhopper",
+      "sourceId": "pardosa-pseudoannulata",
+      "type": "PREDATION",
+      "targetId": "nephotettix-cincticeps",
+      "evidence": "DIRECT",
+      "confidence": "HIGH",
+      "claimIds": ["claim-spider-eats-leafhopper"],
+      "modelDirection": "Spatial overlap can create predation pressure on leafhoppers.",
+      "abstraction": "A daily neighborhood encounter replaces continuous hunting; kill rates are GAMEPLAY_ONLY."
+    },
+    {
+      "id": "interaction-spider-predates-chironomid-guild",
+      "sourceId": "pardosa-pseudoannulata",
+      "type": "PREDATION",
+      "targetId": "paddy-chironomid-guild",
+      "evidence": "DIRECT_AT_FAMILY_LEVEL",
+      "confidence": "HIGH",
+      "claimIds": ["claim-spider-eats-chironomids"],
+      "modelDirection": "Emerging or adult chironomids can contribute to spider prey availability.",
+      "abstraction": "The target is explicitly a family-level functional guild, never C. kiiensis."
+    },
+    {
+      "id": "interaction-water-supports-chironomid-guild",
+      "sourceId": "retained-shallow-water",
+      "type": "HABITAT_DEPENDENCY",
+      "targetId": "paddy-chironomid-guild",
+      "evidence": "DIRECT_COMMUNITY_LEVEL",
+      "confidence": "HIGH",
+      "claimIds": ["claim-midge-paddy-functional-group"],
+      "modelDirection": "Drainage reduces suitable aquatic habitat and modeled emergence potential.",
+      "abstraction": "Water suitability is a qualitative state; thresholds and response speed are GAMEPLAY_ONLY."
+    },
+    {
+      "id": "interaction-chironomid-guild-supports-spider",
+      "sourceId": "paddy-chironomid-guild",
+      "type": "PREY_SUBSIDY",
+      "targetId": "pardosa-pseudoannulata",
+      "evidence": "INFERRED_FROM_DIET_AND_SEASONAL_ABUNDANCE",
+      "confidence": "MEDIUM",
+      "claimIds": ["claim-model-chironomid-spider-subsidy"],
+      "modelDirection": "Alternative prey availability can support spider food condition before hopper abundance rises.",
+      "abstraction": "This is a science-informed model direction, not proof of a numerical population effect."
+    },
+    {
+      "id": "interaction-water-supports-frog-breeding",
+      "sourceId": "retained-shallow-water",
+      "type": "HABITAT_DEPENDENCY",
+      "targetId": "dryophytes-leopardus",
+      "evidence": "DIRECT_NATURAL_HISTORY_AND_FIELD_ASSOCIATION",
+      "confidence": "HIGH",
+      "claimIds": ["claim-frog-habitat-breeding", "claim-frog-water-retention"],
+      "modelDirection": "Retained still water increases breeding-habitat suitability.",
+      "abstraction": "Suitability levels and day counts are GAMEPLAY_ONLY and do not predict real recruitment."
+    },
+    {
+      "id": "interaction-arthropod-index-supports-frog",
+      "sourceId": "small-arthropod-prey-index",
+      "type": "FOOD_AVAILABILITY",
+      "targetId": "dryophytes-leopardus",
+      "evidence": "DIRECT_AT_PREY_ORDER_LEVEL",
+      "confidence": "HIGH",
+      "claimIds": ["claim-frog-order-level-diet", "claim-model-frog-prey-index"],
+      "modelDirection": "A broad arthropod availability index can influence modeled adult frog condition.",
+      "abstraction": "No species-specific frog predation edge is encoded; index weights are GAMEPLAY_ONLY."
+    }
+  ]
+}

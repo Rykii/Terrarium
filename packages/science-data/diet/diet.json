@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "records": [
+    {
+      "consumerId": "oryza-sativa",
+      "mode": "PRIMARY_PRODUCER_MODEL_ROLE",
+      "resources": ["light", "water", "soil nutrients"],
+      "confidence": "HIGH",
+      "claimIds": ["claim-model-rice-producer"],
+      "notes": "This is a science-informed model role. Resource-response magnitudes are gameplay parameters, not measurements."
+    },
+    {
+      "consumerId": "nephotettix-cincticeps",
+      "mode": "VASCULAR_FLUID_FEEDER",
+      "resources": ["Oryza sativa phloem sap", "Oryza sativa xylem sap"],
+      "confidence": "HIGH",
+      "claimIds": ["claim-leafhopper-feeds-rice"]
+    },
+    {
+      "consumerId": "chironomus-kiiensis",
+      "mode": "HISTORICALLY_REPORTED_DETRITUS_FEEDER",
+      "resources": ["detritus"],
+      "confidence": "LOW",
+      "claimIds": ["claim-midge-detritus-historical"],
+      "notes": "Excluded from player facts and not transferable as species-specific diet."
+    },
+    {
+      "consumerId": "pardosa-pseudoannulata",
+      "mode": "GENERALIST_PREDATOR",
+      "resources": ["Nephotettix cincticeps", "chironomid midges", "other small arthropods"],
+      "confidence": "HIGH",
+      "claimIds": ["claim-spider-eats-leafhopper", "claim-spider-eats-chironomids"]
+    },
+    {
+      "consumerId": "dryophytes-leopardus",
+      "mode": "GENERALIST_ARTHROPOD_PREDATOR",
+      "resources": ["Hemiptera", "Diptera", "Araneae", "Coleoptera", "Hymenoptera", "Lepidoptera"],
+      "confidence": "HIGH",
+      "claimIds": ["claim-frog-order-level-diet", "claim-frog-no-species-prey-edge"],
+      "notes": "Evidence is order-level. No listed roster species is asserted as a direct frog prey species."
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "region": {
+    "id": "jp-kanto-satoyama-paddy-edge",
+    "label": "Japanese Kanto satoyama paddy-edge micro-wetland",
+    "country": "Japan",
+    "season": "late spring to midsummer"
+  },
+  "records": [
+    {
+      "taxonId": "oryza-sativa",
+      "japan": "CONFIRMED_CULTIVATED",
+      "kanto": "CONFIRMED",
+      "seasonFit": "CONFIRMED",
+      "claimIds": ["claim-rice-japan-kanto"]
+    },
+    {
+      "taxonId": "nephotettix-cincticeps",
+      "japan": "CONFIRMED",
+      "kanto": "CONFIRMED_FUCHU_TOKYO",
+      "seasonFit": "CONFIRMED_JULY_TO_SEPTEMBER",
+      "claimIds": ["claim-leafhopper-kanto-paddy"]
+    },
+    {
+      "taxonId": "chironomus-kiiensis",
+      "japan": "HISTORICALLY_REPORTED_IDENTITY_UNRESOLVED",
+      "kanto": "LOW_CONFIDENCE_HISTORICAL_REPORT",
+      "seasonFit": "NOT_ASSESSED_AT_SPECIES_LEVEL",
+      "claimIds": ["claim-midge-kanto-historical-record", "claim-midge-identity-unresolved"]
+    },
+    {
+      "taxonId": "pardosa-pseudoannulata",
+      "japan": "CONFIRMED",
+      "kanto": "CONFIRMED_FUCHU_TOKYO",
+      "seasonFit": "CONFIRMED_JULY_TO_SEPTEMBER",
+      "claimIds": ["claim-spider-japan-kanto-paddy"]
+    },
+    {
+      "taxonId": "dryophytes-leopardus",
+      "japan": "CONFIRMED_NATIVE",
+      "kanto": "CONFIRMED_ALL_PREFECTURES_AND_TOKYO",
+      "seasonFit": "CONFIRMED_SPRING_AND_SUMMER",
+      "claimIds": ["claim-frog-kanto-range", "claim-frog-habitat-breeding"]
+    }
+  ]
+}

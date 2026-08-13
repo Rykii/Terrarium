@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://terrarium.local/schema/science-data.schema.json",
+  "title": "Terrarium science data primitives",
+  "$defs": {
+    "date": { "type": "string", "format": "date" },
+    "confidence": { "enum": ["HIGH", "MEDIUM", "LOW", "GAMEPLAY_ONLY"] },
+    "scientificConfidence": { "enum": ["HIGH", "MEDIUM", "LOW"] },
+    "sourceId": { "type": "string", "pattern": "^src-[a-z0-9-]+$" },
+    "claimId": { "type": "string", "pattern": "^claim-[a-z0-9-]+$" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "citation", "year", "url", "accessedAt", "reviewedAt", "notes"],
+      "properties": {
+        "id": { "$ref": "#/$defs/sourceId" },
+        "kind": { "enum": ["AUTHORITY_DATABASE", "AGGREGATOR_DATABASE", "PRIMARY_TAXONOMY", "PRIMARY_RESEARCH", "EXPERT_REVISION"] },
+        "citation": { "type": "string", "minLength": 1 },
+        "year": { "type": "integer", "minimum": 1700 },
+        "doi": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "accessedAt": { "$ref": "#/$defs/date" },
+        "reviewedAt": { "$ref": "#/$defs/date" },
+        "notes": { "type": "string", "minLength": 1 }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "subjectId", "category", "statement", "evidenceLevel", "confidence", "sourceIds", "locator", "playerFactEligible"],
+      "properties": {
+        "id": { "$ref": "#/$defs/claimId" },
+        "subjectId": { "type": "string", "minLength": 1 },
+        "category": { "type": "string", "minLength": 1 },
+        "statement": { "type": "string", "minLength": 1 },
+        "evidenceLevel": { "enum": ["SCIENTIFIC_FACT", "SCIENCE_INFORMED_MODEL"] },
+        "confidence": { "$ref": "#/$defs/scientificConfidence" },
+        "sourceIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/sourceId" } },
+        "locator": { "type": "string", "minLength": 1 },
+        "playerFactEligible": { "type": "boolean" }
+      }
+    },
+    "scienceGate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["overall", "taxonomy", "geography", "habitat", "dietInteraction", "gameplayAbstraction", "decision"],
+      "properties": {
+        "overall": { "enum": ["PASS", "HOLD", "EXCLUDED"] },
+        "taxonomy": { "enum": ["PASS", "HOLD", "EXCLUDED"] },
+        "geography": { "enum": ["PASS", "HOLD", "EXCLUDED"] },
+        "habitat": { "enum": ["PASS", "HOLD", "EXCLUDED"] },
+        "dietInteraction": { "enum": ["PASS", "HOLD", "EXCLUDED"] },
+        "gameplayAbstraction": { "enum": ["PASS", "HOLD", "EXCLUDED"] },
+        "decision": { "type": "string", "minLength": 1 }
+      }
+    },
+    "taxon": {
+      "type": "object",
+      "required": ["id", "acceptedName", "authority", "rank", "acceptedStatus", "kingdom", "phylum", "class", "order", "family", "commonNames", "nameHistory", "nameHistoryScope", "sourceIds", "claimIds", "scienceGate"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "acceptedName": { "type": "string", "minLength": 1 },
+        "authority": { "type": "string", "minLength": 1 },
+        "rank": { "const": "species" },
+        "acceptedStatus": { "enum": ["ACCEPTED", "DISPUTED_APPLICATION"] },
+        "kingdom": { "type": "string", "minLength": 1 },
+        "phylum": { "type": "string", "minLength": 1 },
+        "class": { "type": "string", "minLength": 1 },
+        "order": { "type": "string", "minLength": 1 },
+        "family": { "type": "string", "minLength": 1 },
+        "commonNames": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "string" } },
+        "nameHistory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "relationship"],
+            "properties": { "name": { "type": "string" }, "relationship": { "type": "string" } }
+          }
+        },
+        "nameHistoryScope": { "type": "string" },
+        "taxonomicCaution": { "type": "string" },
+        "sourceIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/sourceId" } },
+        "claimIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/claimId" } },
+        "scienceGate": { "$ref": "#/$defs/scienceGate" }
+      }
+    }
+  }
+}

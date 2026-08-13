@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "dryophytes-leopardus",
+  "rosterSlot": "east-japan-tree-frog",
+  "contentStatus": "SCIENCE_GATE_PASS",
+  "scientificName": "Dryophytes leopardus",
+  "names": { "zh-Hans": "东日本树蛙", "ja": "ヒガシニホンアマガエル", "en": "East Japan tree frog" },
+  "science": {
+    "claimIds": ["claim-frog-taxonomy", "claim-frog-kanto-range", "claim-frog-habitat-breeding", "claim-frog-water-retention", "claim-frog-order-level-diet", "claim-frog-no-species-prey-edge"],
+    "playerFacts": [
+      { "text": "东日本树蛙是 2025 年描述的有效物种，分布明确包括整个关东地区。", "claimIds": ["claim-frog-taxonomy", "claim-frog-kanto-range"] },
+      { "text": "它利用水田、池塘、沟渠等静水繁殖环境；关东调查也支持保水与周边林地的重要性。", "claimIds": ["claim-frog-habitat-breeding", "claim-frog-water-retention"] },
+      { "text": "水田胃内容物记录显示它取食多个节肢动物目，但不能据此断言它捕食本名单中的某个具体物种。", "claimIds": ["claim-frog-order-level-diet", "claim-frog-no-species-prey-edge"] }
+    ],
+    "limitations": ["历史资料中的 D. japonicus 或 Hyla japonica 只有在地理谱系明确时才可回指本种。", "本切片不编码树蛙对黑尾叶蝉、摇蚊候选种或拟环纹豹蛛的种级捕食边。"]
+  },
+  "gameplay": {
+    "role": "AMPHIBIAN_INDICATOR_AND_GENERALIST_PREDATOR",
+    "modelEntity": "tree-frog-population",
+    "parameters": {
+      "initialPopulationUnits": { "value": 2, "unit": "abstract population units", "classification": "GAMEPLAY_ONLY", "rationale": "Allows habitat response to be observed without simulating real abundance." },
+      "waterSuitabilityWeight": { "value": 0.55, "unit": "suitability weight", "classification": "GAMEPLAY_ONLY", "rationale": "Gives retained breeding water the strongest visible Study 01 contribution." },
+      "vegetationSuitabilityWeight": { "value": 0.25, "unit": "suitability weight", "classification": "GAMEPLAY_ONLY", "rationale": "Represents vegetated paddy-edge structure without a field coefficient claim." },
+      "arthropodFoodWeight": { "value": 0.2, "unit": "condition weight", "classification": "GAMEPLAY_ONLY", "rationale": "Uses only a broad prey index, respecting order-level evidence." },
+      "stressAfterUnsuitableDays": { "value": 3, "unit": "consecutive game days", "classification": "GAMEPLAY_ONLY", "rationale": "Creates delayed feedback in a short study; not a real tolerance duration." }
+    }
+  }
+}

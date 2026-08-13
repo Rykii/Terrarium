@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-08-13",
+  "files": {
+    "taxonomy": "taxonomy/taxa.json",
+    "geography": "geography/geography.json",
+    "habitat": "habitat/habitats.json",
+    "diet": "diet/diet.json",
+    "interactions": "interactions/interactions.json",
+    "claims": "evidence/claims.json",
+    "sources": "evidence/sources.json",
+    "schema": "schema/science-data.schema.json"
+  }
+}

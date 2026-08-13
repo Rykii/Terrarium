@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "habitats": [
+    {
+      "taxonId": "oryza-sativa",
+      "uses": ["cultivated rice stand", "irrigated shallow-water paddy"],
+      "dependency": "Managed planting and irrigation define its occurrence in this slice.",
+      "confidence": "HIGH",
+      "claimIds": ["claim-rice-paddy-habitat"]
+    },
+    {
+      "taxonId": "nephotettix-cincticeps",
+      "uses": ["rice plants"],
+      "dependency": "Rice vascular tissue is the directly supported food and plant substrate.",
+      "confidence": "HIGH",
+      "claimIds": ["claim-leafhopper-kanto-paddy", "claim-leafhopper-feeds-rice"]
+    },
+    {
+      "taxonId": "chironomus-kiiensis",
+      "uses": ["historically reported from rice paddies"],
+      "dependency": "Species assignment is unresolved; no species-level Kanto habitat fact is publishable.",
+      "confidence": "LOW",
+      "claimIds": ["claim-midge-kanto-historical-record"]
+    },
+    {
+      "functionalGroupId": "paddy-chironomid-guild",
+      "uses": ["flooded paddy habitat", "adult emergence above the paddy"],
+      "dependency": "Aquatic immature stages require retained water; field abundance declined with mid-season drainage.",
+      "confidence": "HIGH",
+      "claimIds": ["claim-midge-paddy-functional-group"]
+    },
+    {
+      "taxonId": "pardosa-pseudoannulata",
+      "uses": ["rice paddy", "base of rice tillers"],
+      "dependency": "Ground-level rice-stand structure provides the directly observed local microhabitat.",
+      "confidence": "HIGH",
+      "claimIds": ["claim-spider-japan-kanto-paddy", "claim-spider-microhabitat"]
+    },
+    {
+      "taxonId": "dryophytes-leopardus",
+      "uses": ["rice paddy", "pond", "ditch", "wetland", "garden", "forest"],
+      "dependency": "Still water supports breeding; paddy water retention and surrounding forest are supported habitat correlates in Kanto surveys.",
+      "confidence": "HIGH",
+      "claimIds": ["claim-frog-habitat-breeding", "claim-frog-water-retention"]
+    }
+  ]
+}
