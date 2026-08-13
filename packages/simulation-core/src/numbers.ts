@@ -12,6 +12,7 @@ const FIXED_POINT_UNITS = new Set<FixedPointUnit>([
   'celsius_milli',
   'energy',
   'population_milli',
+  'day',
 ]);
 
 interface IntegerBounds {

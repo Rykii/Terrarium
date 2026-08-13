@@ -13,6 +13,8 @@ export type OrganismGroupId = `group.${string}.${string}`;
 export type EnvironmentVariableId = `environment.${string}.${string}`;
 export type RuleId = `rule.${string}.${string}`;
 export type InterventionId = `intervention.${string}.${string}`;
+export type ObservationDefinitionId = `observation.${string}.${string}`;
+export type SignalId = `signal.${string}.${string}`;
 export type HypothesisId = `hypothesis.${string}.${string}`;
 export type ParameterId = `parameter.${string}.${string}`;
 export type ReasonId = `reason.${string}.${string}`;
@@ -40,7 +42,8 @@ export type NoInterventionTypeId =
 export type ObserverRole = 'ENVIRONMENTAL' | 'BIOLOGICAL';
 export type SeatId = 'SEAT_A' | 'SEAT_B';
 
-export type FixedPointUnit = 'ratio' | 'mm' | 'celsius_milli' | 'energy' | 'population_milli';
+export type FixedPointUnit =
+  'ratio' | 'mm' | 'celsius_milli' | 'energy' | 'population_milli' | 'day';
 
 export interface FixedPoint {
   readonly value: number;
@@ -129,6 +132,35 @@ export interface SimulationInterventionDefinition {
   readonly effects: readonly InterventionEffectDefinition[];
 }
 
+export type ObservationScalar =
+  | Readonly<{ kind: 'CONSTANT'; quantity: FixedPoint }>
+  | Readonly<{
+      kind: 'ENVIRONMENT';
+      variableId: EnvironmentVariableId;
+      scope: 'WORLD_AVERAGE' | 'EACH_CELL';
+    }>
+  | Readonly<{ kind: 'POPULATION'; contentId: EntityContentId }>
+  | Readonly<{ kind: 'DAY' }>;
+
+export type ObservationTrigger =
+  | Readonly<{ kind: 'ALWAYS' }>
+  | Readonly<{
+      kind: 'COMPARE';
+      operator: 'LT' | 'LTE' | 'EQ' | 'GTE' | 'GT';
+      left: ObservationScalar;
+      right: ObservationScalar;
+    }>;
+
+/** Compiled, presentation-free input to deterministic stage 14 observation derivation. */
+export interface ObservationDefinition {
+  readonly observationId: ObservationDefinitionId;
+  readonly role: ObserverRole;
+  readonly signalId: SignalId;
+  readonly trigger: ObservationTrigger;
+  /** Full resolution days suppressed after an emission; zero permits the next day. */
+  readonly cooldownDays: number;
+}
+
 export interface SimulationContent {
   readonly schemaVersion: 1;
   readonly engineContractVersion: typeof ENGINE_CONTRACT_VERSION;
@@ -139,6 +171,7 @@ export interface SimulationContent {
   readonly environmentProgressions: readonly EnvironmentProgressionRule[];
   readonly populationProgressions: readonly PopulationProgressionRule[];
   readonly interventions: readonly SimulationInterventionDefinition[];
+  readonly observations: readonly ObservationDefinition[];
 }
 
 export interface InitialEnvironmentValue {
@@ -219,6 +252,12 @@ export interface HabitatSuitabilityState {
   readonly score: FixedPoint;
 }
 
+export interface ObservationHistoryEntry {
+  readonly observationId: ObservationDefinitionId;
+  /** Resolution day used by the finalized event, not the post-stage-13 state day. */
+  readonly lastEmittedDay: number;
+}
+
 export type StudyOutcome = 'STABLE' | 'RECOVERING' | 'DECLINING' | 'COLLAPSED' | 'INCONCLUSIVE';
 
 export interface StudyEvaluation {
@@ -237,6 +276,7 @@ export interface SimulationState {
   readonly activeRefuges: readonly ActiveRefugeState[];
   readonly activeExclosures: readonly ActiveExclosureState[];
   readonly habitatSuitability: readonly HabitatSuitabilityState[];
+  readonly observationHistory: readonly ObservationHistoryEntry[];
   readonly studyEvaluation: StudyEvaluation;
 }
 
@@ -389,9 +429,9 @@ export interface DomainEventPayloadByKind {
   };
   readonly OBSERVATION_CANDIDATE: {
     readonly role: ObserverRole;
-    readonly signalId: string;
-    readonly subjectId?: string;
-    readonly cellId?: string;
+    readonly signalId: SignalId;
+    readonly subjectId?: EnvironmentVariableId | EntityContentId;
+    readonly cellId?: CellId;
   };
   readonly EVIDENCE_EVALUATED: {
     readonly hypothesisId: HypothesisId;

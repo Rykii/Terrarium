@@ -27,8 +27,9 @@ network, content-package, clock, logging, or persistence dependency.
 `RESOLUTION_PIPELINE` exposes the required architecture order. In addition to the original minimal
 environment and population progression skeletons, the Vertical Slice implements intervention
 application, refuge-derived habitat suitability, deterministic movement, and intervention-effect
-expiration. Feeding, predation, stress, decomposition, vegetation, observation, and evidence
-evaluation remain explicit no-op processors; no five-species balance has been introduced.
+expiration. Stage 14 also derives content-driven observer candidates. Feeding, predation, stress,
+decomposition, vegetation, and hypothesis evidence evaluation remain explicit no-op processors; no
+five-species balance has been introduced.
 
 ## Compiled intervention contract
 
@@ -66,6 +67,34 @@ stages. Consequently, `durationDays: 1` is effective during day `N` and is absen
 day `N + 1` state. Expiration emits only stable factual IDs/integers; domain events never contain
 display copy.
 
+## Compiled observation contract
+
+`SimulationContent.observations` is required, including when it is empty. Each
+`ObservationDefinition` contains only a canonical `observation.*.*` ID, observer role, canonical
+`signal.*.*` ID, nonnegative integer cooldown, and a sealed trigger. Presentation text, salience,
+claims, socket routing, private reports, and hypothesis evidence remain outside core. The content
+compiler maps its runtime template `id` to `observationId` and passes only these execution fields.
+
+Triggers are either `ALWAYS` or a unit-compatible `COMPARE` over these scalars:
+
+- `CONSTANT` contains an already compiled fixed-point value.
+- `ENVIRONMENT` reads either `WORLD_AVERAGE` or every cell through `EACH_CELL`.
+- `POPULATION` sums every live group with the referenced content ID.
+- `DAY` is the post-stage-13 state day encoded at fixed-point scale `1000` with unit `day`.
+
+Stage 14 observes the working state after stage 13: resolving day `N` therefore evaluates `DAY` as
+`N + 1`, while finalized candidate events still have `event.day = N`. `WORLD_AVERAGE` sums fixed-point
+integers with `BigInt`, divides by the canonical world cell count, and truncates toward zero. An
+`EACH_CELL` comparison evaluates cells in canonical cell ID order and adds `cellId` to every matching
+candidate. `subjectId` is the first environment or population operand from left to right; `ALWAYS`
+and DAY-only comparisons omit it. Stage 14 consumes no RNG draw.
+
+`SimulationState.observationHistory` records only `{ observationId, lastEmittedDay }`. If a template
+emits on resolution day `N`, `cooldownDays: C` suppresses days through and including `N + C`; it is
+eligible again on `N + C + 1`. Thus cooldown `0` permits every day, while cooldown `1` suppresses the
+next resolution day. A per-cell definition that emits multiple candidates updates its history once.
+History is part of canonical state/checkpoint hashing and does not depend on server memory.
+
 ## Deterministic constraints
 
 The deterministic contract requires all of the following:
@@ -75,8 +104,8 @@ The deterministic contract requires all of the following:
    which includes development and test runs.
 3. Every keyed draw constructs a fresh sub-generator. No PRNG cursor exists in simulation state or
    checkpoint data, so inserting an unrelated draw cannot perturb an existing draw.
-4. Entity, cell, rule, intervention, parameter, and event ordering is based on stable ASCII IDs, not
-   object-key or `Map` insertion order.
+4. Entity, cell, rule, intervention, observation, parameter, history, and event ordering is based on
+   stable ASCII IDs, not object-key or `Map` insertion order.
 5. A pipeline stage calculates all deltas from its immutable stage snapshot; only the resolver
    applies those deltas between stages.
 6. Persistent model values are fixed-point safe integers. Floating-point state, locale, time,

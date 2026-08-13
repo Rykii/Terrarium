@@ -8,11 +8,12 @@ import {
   resolveEnvironmentBand,
 } from './invariants.js';
 import { canonicalStringCompare } from './ids.js';
-import { applyBoundedIntegerDeltas, createFixedPoint } from './numbers.js';
+import { applyBoundedIntegerDeltas, compareFixedPoint, createFixedPoint } from './numbers.js';
 import { DeterministicRng } from './rng.js';
 import { createStudyEvaluation, normalizeAcceptedInterventions } from './state.js';
 import {
   SIMULATION_STAGES,
+  FIXED_POINT_SCALE,
   type AcceptedIntervention,
   type ActiveExclosureState,
   type ActiveRefugeState,
@@ -24,6 +25,9 @@ import {
   type HabitatSuitabilityState,
   type HexCellState,
   type OrganismGroupId,
+  type ObservationDefinition,
+  type ObservationHistoryEntry,
+  type ObservationScalar,
   type PopulationGroupState,
   type PopulationProgressionStage,
   type ResolveDayResult,
@@ -41,6 +45,7 @@ export type StageImplementation =
   | 'POPULATION_PROGRESSION'
   | 'EFFECT_EXPIRATION'
   | 'STUDY_EVALUATION'
+  | 'OBSERVATION_DERIVATION'
   | 'EVENT_FINALIZATION';
 
 export interface ResolutionStageDescriptor {
@@ -82,6 +87,7 @@ interface StageDelta {
   readonly activeRefuges?: readonly ActiveRefugeState[];
   readonly activeExclosures?: readonly ActiveExclosureState[];
   readonly habitatSuitability?: readonly HabitatSuitabilityState[];
+  readonly observationHistory?: readonly ObservationHistoryEntry[];
   readonly day?: number;
   readonly studyEvaluation?: StudyEvaluation;
 }
@@ -170,7 +176,6 @@ function processorFor(stage: SimulationStage): StageProcessor {
     case 'PHYSIOLOGICAL_STRESS':
     case 'DETRITUS_DECOMPOSITION':
     case 'VEGETATION_GROWTH':
-    case 'OBSERVATION_DERIVATION':
     case 'HYPOTHESIS_EVIDENCE_EVALUATION':
       return noOpProcessor;
     case 'HYDROLOGY_ENVIRONMENT':
@@ -181,6 +186,8 @@ function processorFor(stage: SimulationStage): StageProcessor {
       return mortalityProcessor;
     case 'STUDY_EVALUATION':
       return studyEvaluationProcessor;
+    case 'OBSERVATION_DERIVATION':
+      return observationDerivationProcessor;
     case 'DOMAIN_EVENT_FINALIZATION':
       return eventFinalizationProcessor;
   }
@@ -865,6 +872,201 @@ function studyEvaluationProcessor(
   };
 }
 
+function observationDerivationProcessor(
+  snapshot: Readonly<SimulationState>,
+  context: StageContext,
+  rng: DeterministicRng,
+): StageResult {
+  void context.acceptedInterventions;
+  void rng;
+  if (snapshot.day !== context.resolutionDay + 1) {
+    throw new SimulationInvariantError(
+      'STATE_INVALID',
+      'resolution.observations.day',
+      'stage 14 must observe the post-study-evaluation N+1 state',
+    );
+  }
+
+  const historyById = new Map(
+    snapshot.observationHistory.map((entry) => [entry.observationId, entry]),
+  );
+  const events: PendingDomainEvent[] = [];
+  for (const definition of snapshot.content.observations) {
+    const previous = historyById.get(definition.observationId);
+    if (
+      previous !== undefined &&
+      context.resolutionDay - previous.lastEmittedDay <= definition.cooldownDays
+    ) {
+      continue;
+    }
+
+    const matches = matchingObservationContexts(snapshot, definition);
+    if (matches.length === 0) {
+      continue;
+    }
+    const subjectId = observationSubjectId(definition);
+    for (const cellId of matches) {
+      events.push({
+        stage: 'OBSERVATION_DERIVATION',
+        kind: 'OBSERVATION_CANDIDATE',
+        visibility: 'ROLE_CANDIDATE',
+        payload: {
+          role: definition.role,
+          signalId: definition.signalId,
+          ...(subjectId === undefined ? {} : { subjectId }),
+          ...(cellId === undefined ? {} : { cellId }),
+        },
+      });
+    }
+    historyById.set(definition.observationId, {
+      observationId: definition.observationId,
+      lastEmittedDay: context.resolutionDay,
+    });
+  }
+
+  return {
+    delta: {
+      observationHistory: [...historyById.values()].sort((left, right) =>
+        canonicalStringCompare(left.observationId, right.observationId),
+      ),
+    },
+    events,
+  };
+}
+
+function matchingObservationContexts(
+  snapshot: Readonly<SimulationState>,
+  definition: ObservationDefinition,
+): readonly (CellId | undefined)[] {
+  if (definition.trigger.kind === 'ALWAYS') {
+    return [undefined];
+  }
+  const trigger = definition.trigger;
+  const perCell = [trigger.left, trigger.right].some(
+    (scalar) => scalar.kind === 'ENVIRONMENT' && scalar.scope === 'EACH_CELL',
+  );
+  const contexts: readonly (CellId | undefined)[] = perCell
+    ? snapshot.world.cells.map(({ cellId }) => cellId)
+    : [undefined];
+  return contexts.filter((cellId) => {
+    const left = evaluateObservationScalar(snapshot, trigger.left, cellId);
+    const right = evaluateObservationScalar(snapshot, trigger.right, cellId);
+    const comparison = compareFixedPoint(left, right);
+    switch (trigger.operator) {
+      case 'LT':
+        return comparison < 0;
+      case 'LTE':
+        return comparison <= 0;
+      case 'EQ':
+        return comparison === 0;
+      case 'GTE':
+        return comparison >= 0;
+      case 'GT':
+        return comparison > 0;
+    }
+  });
+}
+
+function evaluateObservationScalar(
+  snapshot: Readonly<SimulationState>,
+  scalar: ObservationScalar,
+  cellId: CellId | undefined,
+): FixedPoint {
+  switch (scalar.kind) {
+    case 'CONSTANT':
+      return scalar.quantity;
+    case 'ENVIRONMENT': {
+      const variable = snapshot.content.environmentVariables.find(
+        ({ variableId }) => variableId === scalar.variableId,
+      );
+      if (variable === undefined) {
+        throw invalidObservation(`missing environment definition ${scalar.variableId}`);
+      }
+      if (scalar.scope === 'EACH_CELL') {
+        if (cellId === undefined) {
+          throw invalidObservation('EACH_CELL scalar requires a cell context');
+        }
+        const value = snapshot.world.cells
+          .find((cell) => cell.cellId === cellId)
+          ?.environment.find(({ variableId }) => variableId === scalar.variableId)?.value;
+        if (value === undefined) {
+          throw invalidObservation(`missing ${cellId}/${scalar.variableId}`);
+        }
+        return value;
+      }
+      const values = snapshot.world.cells.map((cell) => {
+        const value = cell.environment.find(({ variableId }) => variableId === scalar.variableId)
+          ?.value.value;
+        if (value === undefined) {
+          throw invalidObservation(`missing ${cell.cellId}/${scalar.variableId}`);
+        }
+        return value;
+      });
+      return createFixedPoint(truncatedIntegerAverage(values), variable.unit);
+    }
+    case 'POPULATION':
+      return createFixedPoint(
+        sumSafeIntegers(
+          snapshot.populations
+            .filter(({ contentId }) => contentId === scalar.contentId)
+            .map(({ population }) => population.value),
+          `population ${scalar.contentId}`,
+        ),
+        'population_milli',
+      );
+    case 'DAY':
+      return createFixedPoint(
+        safeBigIntToNumber(BigInt(snapshot.day) * BigInt(FIXED_POINT_SCALE), 'day'),
+        'day',
+      );
+  }
+}
+
+function observationSubjectId(
+  definition: ObservationDefinition,
+): EnvironmentVariableId | EntityContentId | undefined {
+  if (definition.trigger.kind === 'ALWAYS') {
+    return undefined;
+  }
+  for (const scalar of [definition.trigger.left, definition.trigger.right]) {
+    if (scalar.kind === 'ENVIRONMENT') {
+      return scalar.variableId;
+    }
+    if (scalar.kind === 'POPULATION') {
+      return scalar.contentId;
+    }
+  }
+  return undefined;
+}
+
+/** BigInt division truncates toward zero, making negative and positive averages explicit. */
+function truncatedIntegerAverage(values: readonly number[]): number {
+  if (values.length === 0) {
+    throw invalidObservation('WORLD_AVERAGE requires at least one cell');
+  }
+  const total = values.reduce((sum, value) => sum + BigInt(value), 0n);
+  return safeBigIntToNumber(total / BigInt(values.length), 'world average');
+}
+
+function sumSafeIntegers(values: readonly number[], subject: string): number {
+  return safeBigIntToNumber(
+    values.reduce((sum, value) => sum + BigInt(value), 0n),
+    subject,
+  );
+}
+
+function safeBigIntToNumber(value: bigint, subject: string): number {
+  const result = Number(value);
+  if (!Number.isSafeInteger(result)) {
+    throw invalidObservation(`${subject} exceeds the safe-integer range`);
+  }
+  return result;
+}
+
+function invalidObservation(message: string): SimulationInvariantError {
+  return new SimulationInvariantError('STATE_INVALID', 'resolution.observations', message);
+}
+
 function applyStageDelta(state: SimulationState, delta: StageDelta): SimulationState {
   const environmentByKey = new Map(
     (delta.environment ?? []).map((entry) => [`${entry.cellId}\u0000${entry.variableId}`, entry]),
@@ -912,6 +1114,7 @@ function applyStageDelta(state: SimulationState, delta: StageDelta): SimulationS
     activeRefuges: delta.activeRefuges ?? state.activeRefuges,
     activeExclosures: delta.activeExclosures ?? state.activeExclosures,
     habitatSuitability: delta.habitatSuitability ?? state.habitatSuitability,
+    observationHistory: delta.observationHistory ?? state.observationHistory,
   };
   return nextState;
 }
@@ -931,7 +1134,6 @@ function implementationFor(stage: SimulationStage): StageImplementation {
     case 'PHYSIOLOGICAL_STRESS':
     case 'DETRITUS_DECOMPOSITION':
     case 'VEGETATION_GROWTH':
-    case 'OBSERVATION_DERIVATION':
     case 'HYPOTHESIS_EVIDENCE_EVALUATION':
       return 'NO_OP';
     case 'HYDROLOGY_ENVIRONMENT':
@@ -941,6 +1143,8 @@ function implementationFor(stage: SimulationStage): StageImplementation {
       return 'POPULATION_PROGRESSION';
     case 'STUDY_EVALUATION':
       return 'STUDY_EVALUATION';
+    case 'OBSERVATION_DERIVATION':
+      return 'OBSERVATION_DERIVATION';
     case 'DOMAIN_EVENT_FINALIZATION':
       return 'EVENT_FINALIZATION';
   }

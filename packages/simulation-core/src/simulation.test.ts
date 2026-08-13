@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   FIXED_POINT_SCALE,
@@ -17,9 +17,12 @@ import {
   hashSimulationState,
   resolveDay,
   type AcceptedIntervention,
+  type DomainEvent,
   type EnvironmentVariableDefinition,
   type InitialWorld,
+  type ObservationDefinition,
   type RandomKey,
+  type ResolveDayResult,
   type SimulationContent,
   type SimulationInterventionDefinition,
   type SimulationState,
@@ -128,9 +131,344 @@ describe('daily resolver', () => {
       'PHYSIOLOGICAL_STRESS',
       'DETRITUS_DECOMPOSITION',
       'VEGETATION_GROWTH',
-      'OBSERVATION_DERIVATION',
       'HYPOTHESIS_EVIDENCE_EVALUATION',
     ]);
+    expect(
+      RESOLUTION_PIPELINE.find(({ stage }) => stage === 'OBSERVATION_DERIVATION')?.implementation,
+    ).toBe('OBSERVATION_DERIVATION');
+  });
+
+  it('derives a role-scoped observation candidate from compiled content', () => {
+    const content = createContentWithObservations([
+      {
+        observationId: 'observation.fixture.always',
+        role: 'ENVIRONMENTAL',
+        signalId: 'signal.fixture.always',
+        trigger: { kind: 'ALWAYS' },
+        cooldownDays: 0,
+      },
+    ]);
+    const state = createSimulation(content, createInitialWorld(false), SEED);
+
+    const result = resolveDay(state, []);
+
+    expect(result.events).toContainEqual(
+      expect.objectContaining({
+        eventId: 'd1-s14-n1',
+        kind: 'OBSERVATION_CANDIDATE',
+        visibility: 'ROLE_CANDIDATE',
+        payload: { role: 'ENVIRONMENTAL', signalId: 'signal.fixture.always' },
+      }),
+    );
+  });
+
+  it('evaluates truncated world average, population, and post-stage-13 day scalars', () => {
+    const content = createContentWithObservations([
+      {
+        observationId: 'observation.fixture.day-two',
+        role: 'ENVIRONMENTAL',
+        signalId: 'signal.fixture.day-two',
+        trigger: {
+          kind: 'COMPARE',
+          operator: 'EQ',
+          left: { kind: 'DAY' },
+          right: { kind: 'CONSTANT', quantity: fixed(2_000, 'day') },
+        },
+        cooldownDays: 0,
+      },
+      {
+        observationId: 'observation.fixture.leafhopper-total',
+        role: 'BIOLOGICAL',
+        signalId: 'signal.fixture.leafhopper-total',
+        trigger: {
+          kind: 'COMPARE',
+          operator: 'EQ',
+          left: {
+            kind: 'POPULATION',
+            contentId: 'organism.jp-paddy.leafhopper',
+          },
+          right: { kind: 'CONSTANT', quantity: fixed(700, 'population_milli') },
+        },
+        cooldownDays: 0,
+      },
+      {
+        observationId: 'observation.fixture.water-average',
+        role: 'ENVIRONMENTAL',
+        signalId: 'signal.fixture.water-average',
+        trigger: {
+          kind: 'COMPARE',
+          operator: 'EQ',
+          left: {
+            kind: 'ENVIRONMENT',
+            variableId: 'environment.jp-paddy.water',
+            scope: 'WORLD_AVERAGE',
+          },
+          right: { kind: 'CONSTANT', quantity: fixed(1_022, 'mm') },
+        },
+        cooldownDays: 0,
+      },
+    ]);
+
+    const result = resolveDay(createSimulation(content, createInitialWorld(false), SEED), []);
+    const observations = observationEvents(result);
+
+    expect(observations).toHaveLength(3);
+    expect(observations.map(({ eventId, payload }) => [eventId, payload.signalId])).toEqual([
+      ['d1-s14-n1', 'signal.fixture.leafhopper-total'],
+      ['d1-s14-n2', 'signal.fixture.day-two'],
+      ['d1-s14-n3', 'signal.fixture.water-average'],
+    ]);
+    for (const observation of observations) {
+      expect(observation.eventHash).toBe(hashDomainEvent(observation));
+    }
+    expect(hashDomainEvents(observations)).toBe(
+      'e6e03ee144cf984e9bc57c8ad093a94d8214370ba259722e873212b95854e5b7',
+    );
+    expect(observations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          day: 1,
+          payload: { role: 'ENVIRONMENTAL', signalId: 'signal.fixture.day-two' },
+        }),
+        expect.objectContaining({
+          payload: {
+            role: 'BIOLOGICAL',
+            signalId: 'signal.fixture.leafhopper-total',
+            subjectId: 'organism.jp-paddy.leafhopper',
+          },
+        }),
+        expect.objectContaining({
+          payload: {
+            role: 'ENVIRONMENTAL',
+            signalId: 'signal.fixture.water-average',
+            subjectId: 'environment.jp-paddy.water',
+          },
+        }),
+      ]),
+    );
+    expect(result.state.day).toBe(2);
+  });
+
+  it('evaluates EACH_CELL in canonical cell order and includes the cell subject', () => {
+    const content = createContentWithObservations([
+      {
+        observationId: 'observation.fixture.deep-water-cell',
+        role: 'ENVIRONMENTAL',
+        signalId: 'signal.fixture.deep-water-cell',
+        trigger: {
+          kind: 'COMPARE',
+          operator: 'GT',
+          left: {
+            kind: 'ENVIRONMENT',
+            variableId: 'environment.jp-paddy.water',
+            scope: 'EACH_CELL',
+          },
+          right: { kind: 'CONSTANT', quantity: fixed(1_500, 'mm') },
+        },
+        cooldownDays: 0,
+      },
+    ]);
+
+    const initial = createInitialWorld(true);
+    const twoDeepCells: InitialWorld = {
+      ...initial,
+      cells: initial.cells.map((cell) =>
+        cell.cellId === 'cell.study01.r0c1'
+          ? {
+              ...cell,
+              environment: cell.environment.map((environment) =>
+                environment.variableId === 'environment.jp-paddy.water'
+                  ? { ...environment, value: fixed(1_600, 'mm') }
+                  : environment,
+              ),
+            }
+          : cell,
+      ),
+    };
+    const result = resolveDay(createSimulation(content, twoDeepCells, SEED), []);
+    const observations = observationEvents(result);
+
+    expect(observations.map(({ eventId, payload }) => [eventId, payload.cellId])).toEqual([
+      ['d1-s14-n1', 'cell.study01.r0c0'],
+      ['d1-s14-n2', 'cell.study01.r0c1'],
+    ]);
+    for (const observation of observations) {
+      expect(observation.visibility).toBe('ROLE_CANDIDATE');
+      expect(observation.payload).toEqual(
+        expect.objectContaining({
+          role: 'ENVIRONMENTAL',
+          signalId: 'signal.fixture.deep-water-cell',
+          subjectId: 'environment.jp-paddy.water',
+        }),
+      );
+    }
+  });
+
+  it('persists inclusive cooldown history across resolution days', () => {
+    const content = createContentWithObservations([
+      {
+        observationId: 'observation.fixture.cooldown',
+        role: 'BIOLOGICAL',
+        signalId: 'signal.fixture.cooldown',
+        trigger: { kind: 'ALWAYS' },
+        cooldownDays: 1,
+      },
+    ]);
+    const initial = createSimulation(content, createInitialWorld(false), SEED);
+
+    const dayOne = resolveDay(initial, []);
+    const dayTwo = resolveDay(dayOne.state, []);
+    const dayThree = resolveDay(dayTwo.state, []);
+
+    expect(observationEvents(dayOne)).toHaveLength(1);
+    expect(observationEvents(dayTwo)).toHaveLength(0);
+    expect(observationEvents(dayThree)).toHaveLength(1);
+    expect(dayOne.state.observationHistory).toEqual([
+      { observationId: 'observation.fixture.cooldown', lastEmittedDay: 1 },
+    ]);
+    expect(dayTwo.state.observationHistory).toEqual(dayOne.state.observationHistory);
+    expect(dayThree.state.observationHistory).toEqual([
+      { observationId: 'observation.fixture.cooldown', lastEmittedDay: 3 },
+    ]);
+  });
+
+  it('canonicalizes definitions/events and does not draw RNG for unrelated observations', () => {
+    const always: ObservationDefinition = {
+      observationId: 'observation.fixture.z-always',
+      role: 'BIOLOGICAL',
+      signalId: 'signal.fixture.stable',
+      trigger: { kind: 'ALWAYS' },
+      cooldownDays: 0,
+    };
+    const unrelated: ObservationDefinition = {
+      observationId: 'observation.fixture.a-unrelated',
+      role: 'ENVIRONMENTAL',
+      signalId: 'signal.fixture.unrelated',
+      trigger: {
+        kind: 'COMPARE',
+        operator: 'GT',
+        left: { kind: 'DAY' },
+        right: { kind: 'CONSTANT', quantity: fixed(4_000, 'day') },
+      },
+      cooldownDays: 0,
+    };
+    const integerSpy = vi.spyOn(DeterministicRng.prototype, 'integer');
+    try {
+      const baseline = resolveDay(
+        createSimulation(createContentWithObservations([always]), createInitialWorld(false), SEED),
+        [],
+      );
+      const withInsertionState = createSimulation(
+        createContentWithObservations([always, unrelated], true),
+        createInitialWorld(true),
+        SEED,
+      );
+      const first = resolveDay(withInsertionState, []);
+      const second = resolveDay(withInsertionState, []);
+
+      expect(
+        withInsertionState.content.observations.map(({ observationId }) => observationId),
+      ).toEqual(['observation.fixture.a-unrelated', 'observation.fixture.z-always']);
+      expect(hashDomainEvents(first.events)).toBe(hashDomainEvents(baseline.events));
+      expect(hashDomainEvents(first.events)).toBe(hashDomainEvents(second.events));
+      expect(hashSimulationState(first.state)).toBe(hashSimulationState(second.state));
+      expect(integerSpy).not.toHaveBeenCalled();
+    } finally {
+      integerSpy.mockRestore();
+    }
+  });
+
+  it('rejects invalid observation units, references, IDs, cooldowns, and duplicates', () => {
+    const base = createContent(false);
+    const initial = createInitialWorld(false);
+    const valid: ObservationDefinition = {
+      observationId: 'observation.fixture.valid',
+      role: 'ENVIRONMENTAL',
+      signalId: 'signal.fixture.valid',
+      trigger: { kind: 'ALWAYS' },
+      cooldownDays: 0,
+    };
+    const cases: readonly {
+      readonly observations: readonly ObservationDefinition[];
+      readonly code: string;
+    }[] = [
+      {
+        observations: [
+          {
+            ...valid,
+            trigger: {
+              kind: 'COMPARE',
+              operator: 'EQ',
+              left: {
+                kind: 'ENVIRONMENT',
+                variableId: 'environment.jp-paddy.water',
+                scope: 'WORLD_AVERAGE',
+              },
+              right: { kind: 'CONSTANT', quantity: fixed(1_000, 'ratio') },
+            },
+          },
+        ],
+        code: 'STATE_INVALID',
+      },
+      {
+        observations: [
+          {
+            ...valid,
+            trigger: {
+              kind: 'COMPARE',
+              operator: 'EQ',
+              left: {
+                kind: 'ENVIRONMENT',
+                variableId: 'environment.fixture.missing',
+                scope: 'WORLD_AVERAGE',
+              },
+              right: { kind: 'CONSTANT', quantity: fixed(1_000, 'mm') },
+            },
+          },
+        ],
+        code: 'REFERENCE_MISSING',
+      },
+      {
+        observations: [
+          {
+            ...valid,
+            trigger: {
+              kind: 'COMPARE',
+              operator: 'EQ',
+              left: { kind: 'POPULATION', contentId: 'organism.fixture.missing' },
+              right: {
+                kind: 'CONSTANT',
+                quantity: fixed(0, 'population_milli'),
+              },
+            },
+          },
+        ],
+        code: 'REFERENCE_MISSING',
+      },
+      {
+        observations: [
+          {
+            ...valid,
+            signalId: 'signal.fixture.too.many' as `signal.${string}.${string}`,
+          },
+        ],
+        code: 'ID_INVALID',
+      },
+      {
+        observations: [{ ...valid, cooldownDays: -1 }],
+        code: 'NUMBER_INVALID',
+      },
+      {
+        observations: [valid, { ...valid, signalId: 'signal.fixture.duplicate' }],
+        code: 'DUPLICATE_ID',
+      },
+    ];
+
+    for (const { observations, code } of cases) {
+      expect(() => createSimulation({ ...base, observations }, initial, SEED)).toThrowError(
+        expect.objectContaining({ code }),
+      );
+    }
   });
 
   it('advances a minimal day N to N+1 through environment and population skeletons', () => {
@@ -167,7 +505,7 @@ describe('daily resolver', () => {
       expect(event.eventHash).toBe(hashDomainEvent(event));
     }
     expect(hashSimulationState(result.state)).toBe(
-      'f06d7e8874d2f870d9497342eba6873e7082a052c096a4c9768e05ec2740512f',
+      'b527ccd800e628606e698bae8614ca652e23dd2cac668559d3b157c0114e6aac',
     );
     expect(hashDomainEvents(result.events)).toBe(
       '944da6e4e91bf91f9a27ecdf6115a6c4e966eff2f6c933b5e94dd52764ed782d',
@@ -567,6 +905,23 @@ function randomKey(ordinal: number): RandomKey {
   };
 }
 
+function observationEvents(result: ResolveDayResult) {
+  return result.events.filter(
+    (event): event is Extract<DomainEvent, { readonly kind: 'OBSERVATION_CANDIDATE' }> =>
+      event.kind === 'OBSERVATION_CANDIDATE',
+  );
+}
+
+function createContentWithObservations(
+  observations: readonly ObservationDefinition[],
+  reverse = false,
+): SimulationContent {
+  return {
+    ...createContent(reverse),
+    observations: reverse ? [...observations].reverse() : observations,
+  };
+}
+
 function createContent(reverse: boolean): SimulationContent {
   const water: EnvironmentVariableDefinition = {
     variableId: 'environment.jp-paddy.water',
@@ -629,6 +984,7 @@ function createContent(reverse: boolean): SimulationContent {
       ? populationProgressions
       : [...populationProgressions].reverse(),
     interventions: createInterventionDefinitions(reverse),
+    observations: [],
   };
 }
 

@@ -13,6 +13,8 @@ import {
   type EnvironmentVariableDefinition,
   type InitialWorld,
   type InterventionEffectDefinition,
+  type ObservationDefinition,
+  type ObservationScalar,
   type PopulationProgressionRule,
   type SimulationContent,
   type SimulationInterventionDefinition,
@@ -78,6 +80,7 @@ export function createSimulation(
     activeRefuges: [],
     activeExclosures: [],
     habitatSuitability: [],
+    observationHistory: [],
     studyEvaluation: evaluation,
   };
 
@@ -127,6 +130,9 @@ function normalizeContent(content: SimulationContent): SimulationContent {
         canonicalStringCompare(left.interventionTypeId, right.interventionTypeId),
       )
       .map(normalizeInterventionDefinition),
+    observations: [...content.observations]
+      .sort((left, right) => canonicalStringCompare(left.observationId, right.observationId))
+      .map(normalizeObservationDefinition),
   };
 }
 
@@ -265,6 +271,37 @@ function cloneInterventionEffect(
         excludedContentIds: [...effect.excludedContentIds].sort(canonicalStringCompare),
         durationDays: effect.durationDays,
       };
+  }
+}
+
+function normalizeObservationDefinition(definition: ObservationDefinition): ObservationDefinition {
+  return {
+    observationId: definition.observationId,
+    role: definition.role,
+    signalId: definition.signalId,
+    trigger:
+      definition.trigger.kind === 'ALWAYS'
+        ? { kind: 'ALWAYS' }
+        : {
+            kind: 'COMPARE',
+            operator: definition.trigger.operator,
+            left: cloneObservationScalar(definition.trigger.left),
+            right: cloneObservationScalar(definition.trigger.right),
+          },
+    cooldownDays: definition.cooldownDays,
+  };
+}
+
+function cloneObservationScalar(scalar: ObservationScalar): ObservationScalar {
+  switch (scalar.kind) {
+    case 'CONSTANT':
+      return { kind: scalar.kind, quantity: cloneFixedPoint(scalar.quantity) };
+    case 'ENVIRONMENT':
+      return { kind: scalar.kind, variableId: scalar.variableId, scope: scalar.scope };
+    case 'POPULATION':
+      return { kind: scalar.kind, contentId: scalar.contentId };
+    case 'DAY':
+      return { kind: scalar.kind };
   }
 }
 

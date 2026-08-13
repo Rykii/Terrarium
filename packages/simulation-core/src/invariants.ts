@@ -20,6 +20,9 @@ import {
   type FixedPoint,
   type InterventionEffectDefinition,
   type InterventionTypeId,
+  type FixedPointUnit,
+  type ObservationDefinition,
+  type ObservationScalar,
   type SimulationContent,
   type SimulationInterventionDefinition,
   type SimulationState,
@@ -29,6 +32,9 @@ const TERRAIN_VALUES = new Set(['SHALLOW_WATER', 'MUD', 'RICE', 'BANK', 'DITCH',
 const POPULATION_STAGES = ['REPRODUCTION', 'MORTALITY'] as const;
 const POPULATION_STAGE_SET = new Set(POPULATION_STAGES);
 const SEAT_IDS = new Set(['SEAT_A', 'SEAT_B']);
+const OBSERVER_ROLES = new Set(['ENVIRONMENTAL', 'BIOLOGICAL']);
+const OBSERVATION_OPERATORS = new Set(['LT', 'LTE', 'EQ', 'GTE', 'GT']);
+const ENVIRONMENT_OBSERVATION_SCOPES = new Set(['WORLD_AVERAGE', 'EACH_CELL']);
 const INTERVENTION_TYPES = new Set<InterventionTypeId>(INTERVENTION_TYPE_IDS);
 const CANONICAL_INTERVENTION_TYPE_IDS = [...INTERVENTION_TYPE_IDS].sort(canonicalStringCompare);
 const STUDY_OUTCOMES = new Set(['STABLE', 'RECOVERING', 'DECLINING', 'COLLAPSED', 'INCONCLUSIVE']);
@@ -135,6 +141,75 @@ export function assertSimulationContent(content: SimulationContent): void {
   }
   for (const [index, definition] of content.interventions.entries()) {
     assertInterventionDefinition(definition, content, `content.interventions[${index}]`);
+  }
+
+  const observationIds = content.observations.map(({ observationId }) => observationId);
+  assertUniqueStrings(observationIds, 'content.observations');
+  assertCanonicalStringOrder(observationIds, 'content.observations');
+  for (const [index, definition] of content.observations.entries()) {
+    assertObservationDefinition(definition, content, `content.observations[${index}]`);
+  }
+}
+
+function assertObservationDefinition(
+  definition: ObservationDefinition,
+  content: SimulationContent,
+  path: string,
+): void {
+  assertThreePartDomainId(definition.observationId, `${path}.observationId`, 'observation');
+  if (!OBSERVER_ROLES.has(definition.role)) {
+    throw invalid(`${path}.role`, 'must be ENVIRONMENTAL or BIOLOGICAL');
+  }
+  assertThreePartDomainId(definition.signalId, `${path}.signalId`, 'signal');
+  assertSafeInteger(definition.cooldownDays, `${path}.cooldownDays`, { minimum: 0 });
+  if (definition.trigger.kind === 'ALWAYS') {
+    return;
+  }
+  if (!OBSERVATION_OPERATORS.has(definition.trigger.operator)) {
+    throw invalid(`${path}.trigger.operator`, 'must be a supported comparison operator');
+  }
+  const leftUnit = assertObservationScalar(
+    definition.trigger.left,
+    content,
+    `${path}.trigger.left`,
+  );
+  const rightUnit = assertObservationScalar(
+    definition.trigger.right,
+    content,
+    `${path}.trigger.right`,
+  );
+  if (leftUnit !== rightUnit) {
+    throw invalid(`${path}.trigger`, 'comparison operands must have matching fixed-point units');
+  }
+}
+
+function assertObservationScalar(
+  scalar: ObservationScalar,
+  content: SimulationContent,
+  path: string,
+): FixedPointUnit {
+  switch (scalar.kind) {
+    case 'CONSTANT':
+      assertFixedPoint(scalar.quantity, `${path}.quantity`);
+      return scalar.quantity.unit;
+    case 'ENVIRONMENT': {
+      assertDomainId(scalar.variableId, `${path}.variableId`, 'environment');
+      if (!ENVIRONMENT_OBSERVATION_SCOPES.has(scalar.scope)) {
+        throw invalid(`${path}.scope`, 'must be WORLD_AVERAGE or EACH_CELL');
+      }
+      const variable = content.environmentVariables.find(
+        ({ variableId }) => variableId === scalar.variableId,
+      );
+      if (variable === undefined) {
+        throw missing(`${path}.variableId`, scalar.variableId);
+      }
+      return variable.unit;
+    }
+    case 'POPULATION':
+      assertDomainId(scalar.contentId, `${path}.contentId`, 'organism');
+      return 'population_milli';
+    case 'DAY':
+      return 'day';
   }
 }
 
@@ -346,6 +421,17 @@ function assertKnownDomainId(
   }
 }
 
+function assertThreePartDomainId(value: string, path: string, prefix: string): void {
+  assertDomainId(value, path, prefix);
+  if (value.split('.').length !== 3) {
+    throw new SimulationInvariantError(
+      'ID_INVALID',
+      path,
+      `must have canonical shape ${prefix}.*.*`,
+    );
+  }
+}
+
 function assertKnownReferences(
   values: readonly string[],
   path: string,
@@ -518,6 +604,13 @@ export function assertLiveSimulationState(state: Readonly<SimulationState>): voi
       assertKnownReferences(referencedContentIds, path, populationContentIds);
     }
   }
+  for (const [index, definition] of state.content.observations.entries()) {
+    for (const scalar of observationScalars(definition)) {
+      if (scalar.kind === 'POPULATION' && !populationContentIds.has(scalar.contentId)) {
+        throw missing(`state.content.observations[${index}].trigger`, scalar.contentId);
+      }
+    }
+  }
 
   assertActiveRefuges(state, cellIdSet, populationContentIds);
   assertActiveExclosures(state, cellIdSet, populationContentIds);
@@ -527,6 +620,7 @@ export function assertLiveSimulationState(state: Readonly<SimulationState>): voi
   ];
   assertUniqueStrings(activeEffectIds, 'state.activeInterventionEffects');
   assertHabitatSuitability(state, cellIdSet);
+  assertObservationHistory(state);
 
   if (!STUDY_OUTCOMES.has(state.studyEvaluation.outcome)) {
     throw invalid('state.studyEvaluation.outcome', 'must be a known Study outcome');
@@ -543,6 +637,29 @@ export function assertLiveSimulationState(state: Readonly<SimulationState>): voi
   assertCanonicalStringOrder(reasonIds, 'state.studyEvaluation.reasonIds');
   for (const [index, reasonId] of reasonIds.entries()) {
     assertDomainId(reasonId, `state.studyEvaluation.reasonIds[${index}]`, 'reason');
+  }
+}
+
+function observationScalars(definition: ObservationDefinition): readonly ObservationScalar[] {
+  return definition.trigger.kind === 'ALWAYS'
+    ? []
+    : [definition.trigger.left, definition.trigger.right];
+}
+
+function assertObservationHistory(state: Readonly<SimulationState>): void {
+  const observationIds = state.observationHistory.map(({ observationId }) => observationId);
+  assertUniqueStrings(observationIds, 'state.observationHistory');
+  assertCanonicalStringOrder(observationIds, 'state.observationHistory');
+  const definitionIds = new Set(
+    state.content.observations.map(({ observationId }) => observationId),
+  );
+  for (const [index, entry] of state.observationHistory.entries()) {
+    const path = `state.observationHistory[${index}]`;
+    assertKnownDomainId(entry.observationId, `${path}.observationId`, 'observation', definitionIds);
+    assertSafeInteger(entry.lastEmittedDay, `${path}.lastEmittedDay`, {
+      minimum: 1,
+      maximum: state.day - 1,
+    });
   }
 }
 
