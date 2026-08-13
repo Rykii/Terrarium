@@ -3,8 +3,8 @@
   "reviewedAt": "2026-08-13",
   "taxa": [
     {
-      "id": "oryza-sativa",
-      "acceptedName": "Oryza sativa",
+      "id": "taxon.jp.oryza-sativa",
+      "acceptedScientificName": "Oryza sativa",
       "authority": "L.",
       "rank": "species",
       "acceptedStatus": "ACCEPTED",
@@ -19,21 +19,29 @@
         { "name": "Oryza communissima Lour.", "relationship": "heterotypic_synonym" }
       ],
       "nameHistoryScope": "REPRESENTATIVE_ONLY",
-      "sourceIds": ["src-powo-oryza-sativa"],
-      "claimIds": ["claim-rice-taxonomy"],
+      "sourceIds": ["source.ref.powo-oryza-sativa"],
+      "claimIds": [
+        "claim.science.rice-taxonomy",
+        "claim.science.rice-japan-kanto",
+        "claim.science.rice-paddy-habitat",
+        "claim.science.model-rice-producer"
+      ],
       "scienceGate": {
-        "overall": "PASS",
-        "taxonomy": "PASS",
-        "geography": "PASS",
-        "habitat": "PASS",
-        "dietInteraction": "PASS",
-        "gameplayAbstraction": "PASS",
+        "gateStatus": "APPROVED",
+        "playerVisibility": "PUBLIC_SPECIES",
+        "taxonomy": "APPROVED",
+        "geography": "APPROVED",
+        "habitat": "APPROVED",
+        "dietInteraction": "APPROVED",
+        "gameplayAbstraction": "APPROVED",
+        "approvedClaimIds": ["claim.science.rice-taxonomy", "claim.science.rice-japan-kanto", "claim.science.rice-paddy-habitat"],
+        "blockedClaimIds": [],
         "decision": "Accepted producer for the Kanto cultivated-paddy slice."
       }
     },
     {
-      "id": "nephotettix-cincticeps",
-      "acceptedName": "Nephotettix cincticeps",
+      "id": "taxon.jp.nephotettix-cincticeps",
+      "acceptedScientificName": "Nephotettix cincticeps",
       "authority": "(Uhler, 1896)",
       "rank": "species",
       "acceptedStatus": "ACCEPTED",
@@ -50,21 +58,28 @@
         { "name": "Nephotettix bipunctatus cincticeps (Uhler, 1896)", "relationship": "historical_combination" }
       ],
       "nameHistoryScope": "NOMENCLATURAL_HISTORY",
-      "sourceIds": ["src-wad-nephotettix-cincticeps"],
-      "claimIds": ["claim-leafhopper-taxonomy"],
+      "sourceIds": ["source.ref.wad-nephotettix-cincticeps"],
+      "claimIds": [
+        "claim.science.leafhopper-taxonomy",
+        "claim.science.leafhopper-kanto-paddy",
+        "claim.science.leafhopper-feeds-rice"
+      ],
       "scienceGate": {
-        "overall": "PASS",
-        "taxonomy": "PASS",
-        "geography": "PASS",
-        "habitat": "PASS",
-        "dietInteraction": "PASS",
-        "gameplayAbstraction": "PASS",
+        "gateStatus": "APPROVED",
+        "playerVisibility": "PUBLIC_SPECIES",
+        "taxonomy": "APPROVED",
+        "geography": "APPROVED",
+        "habitat": "APPROVED",
+        "dietInteraction": "APPROVED",
+        "gameplayAbstraction": "APPROVED",
+        "approvedClaimIds": ["claim.science.leafhopper-taxonomy", "claim.science.leafhopper-kanto-paddy", "claim.science.leafhopper-feeds-rice"],
+        "blockedClaimIds": [],
         "decision": "Accepted consumer; host feeding and local predator link have direct evidence."
       }
     },
     {
-      "id": "chironomus-kiiensis",
-      "acceptedName": "Chironomus kiiensis",
+      "id": "taxon.jp.chironomus-kiiensis",
+      "acceptedScientificName": "Chironomus kiiensis",
       "authority": "Tokunaga, 1936",
       "rank": "species",
       "acceptedStatus": "DISPUTED_APPLICATION",
@@ -81,21 +96,30 @@
       ],
       "nameHistoryScope": "CONTESTED_HISTORY",
       "taxonomicCaution": "GBIF retains the species, but barcode studies and the 2025 expert revision show multiple lineages under the name. The type-material location is unknown, so the common Japanese molecular form cannot be proven conspecific with Tokunaga's name-bearing population. Do not expose species-level biology or Kanto occurrence as fact.",
-      "sourceIds": ["src-gbif-chironomus-kiiensis", "src-pramual-et-al-2016", "src-martin-kiiensis-2025"],
-      "claimIds": ["claim-midge-name-listed", "claim-midge-identity-unresolved"],
+      "sourceIds": ["source.ref.gbif-chironomus-kiiensis", "source.ref.pramual-et-al-2016", "source.ref.martin-kiiensis-2025"],
+      "claimIds": [
+        "claim.science.midge-name-listed",
+        "claim.science.midge-identity-unresolved",
+        "claim.science.midge-kanto-historical-record",
+        "claim.science.midge-detritus-historical",
+        "claim.science.midge-life-cycle-historical"
+      ],
       "scienceGate": {
-        "overall": "HOLD",
+        "gateStatus": "HOLD",
+        "playerVisibility": "RESEARCHER_ONLY",
         "taxonomy": "HOLD",
         "geography": "HOLD",
         "habitat": "HOLD",
         "dietInteraction": "HOLD",
-        "gameplayAbstraction": "PASS",
-        "decision": "Excluded as a player-facing species. The fifth vertical-slice slot is implemented only as the explicitly labelled paddy-chironomid functional proxy; re-review requires a modern revision tying Kanto vouchers to the name-bearing taxon."
+        "gameplayAbstraction": "APPROVED",
+        "approvedClaimIds": [],
+        "blockedClaimIds": ["claim.science.midge-name-listed", "claim.science.midge-identity-unresolved", "claim.science.midge-kanto-historical-record", "claim.science.midge-detritus-historical", "claim.science.midge-life-cycle-historical"],
+        "decision": "Withheld from player-facing species content. The fifth vertical-slice slot is implemented only as the explicitly labelled paddy-chironomid functional proxy; re-review requires a modern revision tying Kanto vouchers to the name-bearing taxon."
       }
     },
     {
-      "id": "pardosa-pseudoannulata",
-      "acceptedName": "Pardosa pseudoannulata",
+      "id": "taxon.jp.pardosa-pseudoannulata",
+      "acceptedScientificName": "Pardosa pseudoannulata",
       "authority": "(Bösenberg & Strand, 1906)",
       "rank": "species",
       "acceptedStatus": "ACCEPTED",
@@ -118,21 +142,30 @@
         { "name": "Lycosa cinnameovittata Schenkel, 1963", "relationship": "junior_synonym" }
       ],
       "nameHistoryScope": "WSC_SYNONYMY",
-      "sourceIds": ["src-wsc-pardosa-pseudoannulata"],
-      "claimIds": ["claim-spider-taxonomy"],
+      "sourceIds": ["source.ref.wsc-pardosa-pseudoannulata"],
+      "claimIds": [
+        "claim.science.spider-taxonomy",
+        "claim.science.spider-japan-kanto-paddy",
+        "claim.science.spider-microhabitat",
+        "claim.science.spider-eats-leafhopper",
+        "claim.science.spider-eats-chironomids"
+      ],
       "scienceGate": {
-        "overall": "PASS",
-        "taxonomy": "PASS",
-        "geography": "PASS",
-        "habitat": "PASS",
-        "dietInteraction": "PASS",
-        "gameplayAbstraction": "PASS",
+        "gateStatus": "APPROVED",
+        "playerVisibility": "PUBLIC_SPECIES",
+        "taxonomy": "APPROVED",
+        "geography": "APPROVED",
+        "habitat": "APPROVED",
+        "dietInteraction": "APPROVED",
+        "gameplayAbstraction": "APPROVED",
+        "approvedClaimIds": ["claim.science.spider-taxonomy", "claim.science.spider-japan-kanto-paddy", "claim.science.spider-microhabitat", "claim.science.spider-eats-leafhopper", "claim.science.spider-eats-chironomids"],
+        "blockedClaimIds": [],
         "decision": "Accepted predator with direct Kanto field observations."
       }
     },
     {
-      "id": "dryophytes-leopardus",
-      "acceptedName": "Dryophytes leopardus",
+      "id": "taxon.jp.dryophytes-leopardus",
+      "acceptedScientificName": "Dryophytes leopardus",
       "authority": "Shimada & Matsui, 2025",
       "rank": "species",
       "acceptedStatus": "ACCEPTED",
@@ -149,16 +182,57 @@
       ],
       "nameHistoryScope": "POPULATION_SPLIT_NOT_GLOBAL_SYNONYMY",
       "taxonomicCaution": "The historical names apply only sensu the eastern/northern populations. Dryophytes japonicus remains a valid separate species; it is not a wholesale synonym of D. leopardus.",
-      "sourceIds": ["src-shimada-et-al-2025", "src-asw-dryophytes-leopardus"],
-      "claimIds": ["claim-frog-taxonomy"],
+      "sourceIds": ["source.ref.shimada-et-al-2025", "source.ref.asw-dryophytes-leopardus"],
+      "claimIds": [
+        "claim.science.frog-taxonomy",
+        "claim.science.frog-kanto-range",
+        "claim.science.frog-habitat-breeding",
+        "claim.science.frog-water-retention",
+        "claim.science.frog-order-level-diet",
+        "claim.science.frog-no-species-prey-edge",
+        "claim.science.model-frog-prey-index"
+      ],
       "scienceGate": {
-        "overall": "PASS",
-        "taxonomy": "PASS",
-        "geography": "PASS",
-        "habitat": "PASS",
-        "dietInteraction": "PASS",
-        "gameplayAbstraction": "PASS",
+        "gateStatus": "APPROVED",
+        "playerVisibility": "PUBLIC_SPECIES",
+        "taxonomy": "APPROVED",
+        "geography": "APPROVED",
+        "habitat": "APPROVED",
+        "dietInteraction": "APPROVED",
+        "gameplayAbstraction": "APPROVED",
+        "approvedClaimIds": ["claim.science.frog-taxonomy", "claim.science.frog-kanto-range", "claim.science.frog-habitat-breeding", "claim.science.frog-water-retention", "claim.science.frog-order-level-diet", "claim.science.frog-no-species-prey-edge"],
+        "blockedClaimIds": [],
         "decision": "Accepted. The 2025 revision explicitly covers Kanto and supplies natural-history evidence; legacy records must be interpreted by geography."
+      }
+    }
+  ],
+  "functionalGroups": [
+    {
+      "id": "taxon.jp-paddy.chironomid-guild",
+      "rank": "functional_group",
+      "internalLabel": "Kanto paddy chironomid guild",
+      "memberTaxonIds": [],
+      "sourceIds": ["source.ref.ikeshoji-et-al-1980", "source.ref.ishijima-et-al-2006"],
+      "claimIds": [
+        "claim.science.midge-paddy-functional-group",
+        "claim.science.model-chironomid-spider-subsidy"
+      ],
+      "scienceGate": {
+        "gateStatus": "HOLD",
+        "playerVisibility": "PUBLIC_FUNCTIONAL_GROUP",
+        "taxonomy": "HOLD",
+        "geography": "APPROVED",
+        "habitat": "APPROVED",
+        "dietInteraction": "APPROVED",
+        "gameplayAbstraction": "APPROVED",
+        "approvedClaimIds": ["claim.science.midge-paddy-functional-group"],
+        "blockedClaimIds": [],
+        "proxyPolicy": {
+          "allowedUse": "FUNCTIONAL_GROUP_PROXY_ONLY",
+          "publicLabel": "水田摇蚊功能群",
+          "prohibitedPresentation": ["SCIENTIFIC_NAME", "SPECIES_LEVEL_FACT", "LOW_CONFIDENCE_FACT"]
+        },
+        "decision": "A functional-group proxy may represent only the reviewed Kanto paddy guild evidence in Study 01; no candidate species identity is published."
       }
     }
   ]

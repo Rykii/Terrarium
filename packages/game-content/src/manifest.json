@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": "phase0.1",
+  "engineContractVersion": 1,
+  "studyId": "study.jp-paddy.living-paddy",
+  "observationDays": 4,
+  "advanceCount": 3,
+  "interventionCapacityPerRolePerDay": 2,
+  "reconnectGraceSeconds": 120,
+  "observerRoles": ["ENVIRONMENTAL", "BIOLOGICAL"],
+  "roleBinding": "LOCK_ON_FIRST_SELECTION",
+  "durableSaveResume": false,
+  "roster": [
+    { "slotId": "slot.jp-paddy.rice", "entityContentId": "organism.jp-paddy.rice", "file": "organisms/rice.json" },
+    { "slotId": "slot.jp-paddy.leafhopper", "entityContentId": "organism.jp-paddy.leafhopper", "file": "organisms/leafhopper.json" },
+    { "slotId": "slot.jp-paddy.chironomid", "entityContentId": "organism.jp-paddy.chironomid-proxy", "file": "organisms/chironomid-proxy.json" },
+    { "slotId": "slot.jp-paddy.spider", "entityContentId": "organism.jp-paddy.spider", "file": "organisms/spider.json" },
+    { "slotId": "slot.jp-paddy.frog", "entityContentId": "organism.jp-paddy.frog", "file": "organisms/frog.json" }
+  ],
+  "evidenceMappingFiles": ["evidence/study-01.json"]
+}

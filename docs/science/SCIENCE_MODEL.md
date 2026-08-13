@@ -63,11 +63,13 @@ Evidence 记录在 `evidence/sources.json` 与 `evidence/claims.json`。同一�
 4. **Diet & interaction**：只建立来源能够分辨到相应分类层级的关系；
 5. **Gameplay abstraction**：逐条写明 Evidence / Model / Abstraction / Confidence。
 
-状态只有：
+Gate 状态只有：
 
-- `PASS`：允许按该物种名进入内容；
-- `HOLD`：当前证据不足，不能作为命名物种进入玩家内容；
-- `EXCLUDED`：与场景或产品边界不符。
+- `APPROVED`：审阅对象通过；只有同时为 `PUBLIC_SPECIES` 的 species 才能按学名进入内容；
+- `HOLD`：当前证据不足；只有带 proxy policy 的 `PUBLIC_FUNCTIONAL_GROUP` 可按功能群粒度进入明确 allowlist 的 Study；
+- `REJECTED`：与场景或产品边界不符。
+
+玩家可见性唯一使用 `PUBLIC_SPECIES | PUBLIC_FUNCTIONAL_GROUP | RESEARCHER_ONLY | HIDDEN`。`RESEARCHER_ONLY` 与 `HIDDEN` 永不进入 player bundle。
 
 不设置兼容层或“暂时当作正确”的别名。分类变化通过显式 name history 与重新审阅处理。
 
@@ -75,7 +77,7 @@ Evidence 记录在 `evidence/sources.json` 与 `evidence/claims.json`。同一�
 
 ### 分类记录不是字符串主键
 
-系统使用稳定内部 ID（如 `dryophytes-leopardus`），并分别存储：
+系统使用稳定内部 ID（如 `taxon.jp.dryophytes-leopardus`），并分别存储：
 
 - accepted name；
 - authority；
@@ -106,7 +108,7 @@ Evidence 记录在 `evidence/sources.json` 与 `evidence/claims.json`。同一�
 - **Geography**：日本栽培存在；东京府中研究田直接种植；`HIGH`。
 - **Habitat**：浅水灌溉水田的生产者与结构植物；`HIGH`。
 - **Diet / relation**：本模型只把光、水、土壤养分作为资源方向；黑尾叶蝉取食水稻有直接证据。
-- **Gate**：`PASS`。
+- **Gate**：`APPROVED`。
 - **Gameplay**：生长、水分压力、叶蝉压力全部是 `GAMEPLAY_ONLY`；不输出产量预测。
 
 ### 黑尾叶蝉 — `Nephotettix cincticeps`
@@ -115,7 +117,7 @@ Evidence 记录在 `evidence/sources.json` 与 `evidence/claims.json`。同一�
 - **Geography**：东京府中水田 7–9 月直接记录；`HIGH`。
 - **Habitat**：稻株上活动并以水稻为寄主；`HIGH`。
 - **Diet / relation**：口针进入水稻木质部与韧皮部；拟环纹豹蛛直接捕食；均为 `HIGH`。
-- **Gate**：`PASS`。
+- **Gate**：`APPROVED`。
 - **Gameplay**：每日增长、单位取食压力与被捕食上限均为 `GAMEPLAY_ONLY`；Study 01 不模拟病原传播。
 
 ### 摇蚊候选 — `Chironomus kiiensis`
@@ -124,7 +126,7 @@ Evidence 记录在 `evidence/sources.json` 与 `evidence/claims.json`。同一�
 - **Geography**：东京以北约 50 km 的水田论文报告 `Chironomus kiensis`（原文拼写），但不能把该历史鉴定安全映射到 name-bearing `C. kiiensis`；`LOW`。
 - **Habitat / Diet**：历史研究中的水田、发育和 detritus feeding 记录保留为审计线索，但均不可转为该种的玩家事实。
 - **Gate**：`HOLD`。
-- **Gameplay**：第五槽位改为 `paddy-chironomid-guild`，科学名为 `null`，显示名“水田摇蚊功能群”。它只使用关东水田摇蚊群落对保水/排水的响应，以及蜘蛛捕食摇蚊的类群级证据。
+- **Gameplay**：五槽位 roster 中的摇蚊槽位改为 `organism.jp-paddy.chironomid-proxy`，authored/player projection 均不含 `scientificName` 字段，显示名“水田摇蚊功能群”。它只使用关东水田摇蚊群落对保水/排水的响应，以及蜘蛛捕食摇蚊的类群级证据。
 - **重新通过条件**：现代分类修订把可复核的关东凭证标本与名称模式或指定新模材料连接，并澄清 `C. striatipennis` complex 内各谱系。
 
 ### 拟环纹豹蛛 — `Pardosa pseudoannulata`
@@ -133,7 +135,7 @@ Evidence 记录在 `evidence/sources.json` 与 `evidence/claims.json`。同一�
 - **Geography**：WSC 覆盖日本；东京府中水田直接记录；`HIGH`。
 - **Habitat**：研究田中的主要捕食者，常见于稻株基部；`HIGH`。
 - **Diet / relation**：直接观察捕食黑尾叶蝉和摇蚊；摇蚊只确认到类群层级；`HIGH`。
-- **Gate**：`PASS`。
+- **Gate**：`APPROVED`。
 - **Gameplay**：空间搜索、每日食物需求和捕食移除上限为 `GAMEPLAY_ONLY`。
 
 ### 东日本树蛙 — `Dryophytes leopardus`
@@ -142,7 +144,7 @@ Evidence 记录在 `evidence/sources.json` 与 `evidence/claims.json`。同一�
 - **Geography**：原始描述逐一列出关东所有县与东京都；`HIGH`。
 - **Habitat**：水田、池塘、沟渠、湿地等静水繁殖环境；东京/神奈川调查支持水田保水与周边林地的关联；`HIGH` / `MEDIUM`。
 - **Diet / relation**：水田胃内容物直接记录多个节肢动物目；`HIGH`。但多数只鉴定到目，不能建立对另四个 roster 条目的种级捕食边。
-- **Gate**：`PASS`。
+- **Gate**：`APPROVED`。
 - **Gameplay**：水、植被与 broad arthropod prey index 共同形成适宜度；权重和延迟均为 `GAMEPLAY_ONLY`。
 
 ## 7. Study 01 最小因果模型
@@ -197,7 +199,7 @@ retained still water + vegetated edge + broad arthropod prey index
 5. 文案保留分类层级和地点/季节边界；
 6. 任何数字若来自 game content，必须以游戏机制语言呈现，不能用自然史口吻。
 
-玩家界面应把“摇蚊类群”与“`C. kiiensis` 候选名争议”清楚区分。不得为了界面简洁把功能群重新命名为候选种。
+玩家界面只发布“水田摇蚊功能群”及其功能群级事实，不展示候选学名或种级争议。候选名与争议只保留在 `RESEARCHER_ONLY` 审阅记录；不得为了界面简洁把功能群重新命名为候选种。
 
 ## 10. 数据责任边界
 

@@ -35,7 +35,7 @@ contentId?: string
 owner
 status
 gateStatus?: APPROVED | HOLD | REJECTED
-playerVisibility?: species | functional_group_only | hidden
+playerVisibility?: PUBLIC_SPECIES | PUBLIC_FUNCTIONAL_GROUP | RESEARCHER_ONLY | HIDDEN
 evidenceRefs[]
 source / author / generator
 license
@@ -65,7 +65,7 @@ apps/web/public/assets/                # 只放经审核的运行时导出
 
 - 文件名：`{asset-id}--{variant}.{ext}`，全小写 kebab-case。
 - 生物运行时文件名使用 asset ID / 稳定 `contentId` 片段，不使用 accepted scientific name。
-- `proxy.jp_paddy_chironomid` 的所有文件、metadata、caption 与 alt text 禁止出现候选种学名。
+- `organism.jp-paddy.chironomid-proxy` 的所有文件、metadata、caption 与 alt text 禁止出现候选种学名。
 - 图像 master 保留图层；运行时静态纹理导出 WebP/PNG，动画按实测选择 atlas PNG/WebP + JSON，不同时维护重复格式。
 - 音频格式和 master 见 [AUDIO_DIRECTION](./AUDIO_DIRECTION.md#9-技术交付格式)。
 - 2× 为设计基准；不得从低分辨率运行时图反向拉伸为 master。
@@ -101,17 +101,17 @@ apps/web/public/assets/                # 只放经审核的运行时导出
 
 | ID | contentId | 交付物 | 目标尺寸 | 状态 | Gate/可见性 | 定稿条件 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `ORG-RICE-01` | `species.oryza_sativa` | Visual Sheet + inspect plate + 环境 sprite/动画 | inspect 1600×1200；sprite 2× | BLOCKED_SCIENCE | 待 APPROVED / species | taxonomy/habitat/识别特征审核；与 `ENV-RICE-CLUSTER-01` 共源 |
-| `ORG-LEAFHOPPER-01` | `species.nephotettix_cincticeps` | Visual Sheet + inspect plate + 六动作 atlas | inspect 1600×1200；屏显 24–40 px | BLOCKED_SCIENCE | 待 APPROVED / species | 斑纹、轮廓、运动和互动 evidence 审核 |
-| `ORG-CHIRONOMID-PROXY-01` | `proxy.jp_paddy_chironomid` | 功能群 art sheet + 非诊断性 inspect plate + 活动纹理/允许动作 | inspect 1600×1200；活动纹理 512² | BLOCKED_SCIENCE | `HOLD / functional_group_only` | 仅 `APPROVED_FUNCTIONAL_GROUP_ART`；不得具候选种诊断特征或种级 metadata |
-| `ORG-SPIDER-01` | `species.pardosa_pseudoannulata` | Visual Sheet + inspect plate + 六动作 atlas | inspect 1600×1200；屏显 34–52 px | BLOCKED_SCIENCE | 待 APPROVED / species | 轮廓、足姿、运动、捕食动作与 evidence 审核 |
-| `ORG-FROG-01` | `species.dryophytes_leopardus` | Visual Sheet + inspect plate + 六动作 atlas | inspect 1600×1200；屏显 52–76 px | BLOCKED_SCIENCE | 待 APPROVED / species | taxonomy revision、accepted/historical name、识别特征和动作审核 |
+| `ORG-RICE-01` | `organism.jp-paddy.rice` | Visual Sheet + inspect plate + 环境 sprite/动画 | inspect 1600×1200；sprite 2× | BLOCKED_SCIENCE | 待 APPROVED / PUBLIC_SPECIES | taxonomy/habitat/识别特征审核；与 `ENV-RICE-CLUSTER-01` 共源 |
+| `ORG-LEAFHOPPER-01` | `organism.jp-paddy.leafhopper` | Visual Sheet + inspect plate + 六动作 atlas | inspect 1600×1200；屏显 24–40 px | BLOCKED_SCIENCE | 待 APPROVED / PUBLIC_SPECIES | 斑纹、轮廓、运动和互动 evidence 审核 |
+| `ORG-CHIRONOMID-PROXY-01` | `organism.jp-paddy.chironomid-proxy` | 功能群 art sheet + 非诊断性 inspect plate + 活动纹理/允许动作 | inspect 1600×1200；活动纹理 512² | BLOCKED_SCIENCE | `HOLD / PUBLIC_FUNCTIONAL_GROUP` | 仅 `APPROVED_FUNCTIONAL_GROUP_ART`；不得具候选种诊断特征或种级 metadata |
+| `ORG-SPIDER-01` | `organism.jp-paddy.spider` | Visual Sheet + inspect plate + 六动作 atlas | inspect 1600×1200；屏显 34–52 px | BLOCKED_SCIENCE | 待 APPROVED / PUBLIC_SPECIES | 轮廓、足姿、运动、捕食动作与 evidence 审核 |
+| `ORG-FROG-01` | `organism.jp-paddy.frog` | Visual Sheet + inspect plate + 六动作 atlas | inspect 1600×1200；屏显 52–76 px | BLOCKED_SCIENCE | 待 APPROVED / PUBLIC_SPECIES | taxonomy revision、accepted/historical name、识别特征和动作审核 |
 
 ### 4.2 代理专门约束
 
 `ORG-CHIRONOMID-PROXY-01` 是可替换内容位，不是 accepted species 插画：
 
-- 玩家名只使用“日本水田摇蚊（功能群）”。
+- 玩家名只使用“水田摇蚊功能群”。
 - source 文件、图层、export、alt text 和动作事件使用 `chironomid-proxy`，不使用候选种名。
 - 插画表现“功能群观察粒度”，避免精确到一个 species 的翅脉、斑纹或其他诊断细节。
 - 若科学团队不能批准功能群级视觉 brief，本资产保持 BLOCKED，Study 不得以临时具体种插画替代。
@@ -125,7 +125,7 @@ apps/web/public/assets/                # 只放经审核的运行时导出
 | `UI-ROLE-ENV-01` | 环境观察员角色标记 | 16/20/24/32 px | P0 | PLANNED | 圆角方框语法 + 文字可配合；非颜色唯一 |
 | `UI-ROLE-BIO-01` | 生物观察员角色标记 | 16/20/24/32 px | P0 | PLANNED | 胶囊语法 + 文字可配合；非颜色唯一 |
 | `UI-PROVENANCE-01` | private/shared/model/science/player-note 标记组 | 16/20/24 px | P0 | PLANNED | 五者灰度可分，线宽一致 |
-| `UI-EVIDENCE-01` | contradicted/weak/support/strong/insufficient 形状组 | 20/28/40 px | P0 | PLANNED | 状态不呈线性得分；必须搭文字 |
+| `UI-EVIDENCE-01` | `CONTRADICTED/WEAKLY_SUPPORTED/SUPPORTED/STRONGLY_SUPPORTED/INSUFFICIENT` 形状组 | 20/28/40 px | P0 | PLANNED | 状态不呈线性得分；必须搭文字 |
 | `UI-FUNCTIONAL-GROUP-01` | 功能群代理节点/标签图形 | node / chip / 20 px mark | P0 | PLANNED | 与 species 节点明确不同，不含种级图像 |
 | `UI-NOTEBOOK-TABS-01` | 六分区 tab 的定制页签底板 | active/inactive/new/focus | P0 | PLANNED | 通用图标从选定库取，底板保持统一 |
 | `UI-INTERVENTION-ENV-01` | 补水/排水/遮阴定制工具插画 | 48/72 px + disabled | P0 | BLOCKED_SCIENCE | 不暗示未经审核的效果范围 |
@@ -150,7 +150,7 @@ apps/web/public/assets/                # 只放经审核的运行时导出
 | `AUD-AMB-RAIN-01` | ambience.local | 轻雨落水/叶/泥 stems | 3 stem × 45–60 s | P0 | PLANNED | 无雷暴；可分区混合 |
 | `AUD-AMB-MUD-01` | ambience.local | 湿泥细小扰动拟音 | 6 one-shots | P1 | PLANNED | 标 `designed_cue`，不归因 species |
 | `AUD-BIO-LEAFHOPPER-01` | biology | 预留物种事件 cue | TBD | P2 | BLOCKED_SCIENCE | 物种、行为、地区/季节与录音许可全批准才制作 |
-| `AUD-BIO-CHIRONOMID-PROXY-01` | biology | 可选非诊断性功能群活动纹理 | ≤ 20 s loop 或保持无声 | P2 | BLOCKED_SCIENCE | HOLD / functional_group_only；严禁候选种录音、学名 metadata |
+| `AUD-BIO-CHIRONOMID-PROXY-01` | biology | 可选非诊断性功能群活动纹理 | ≤ 20 s loop 或保持无声 | P2 | BLOCKED_SCIENCE | HOLD / PUBLIC_FUNCTIONAL_GROUP；严禁候选种录音、学名 metadata |
 | `AUD-BIO-SPIDER-MOVE-01` | biology | 极轻移动拟音 | 6 one-shots | P1 | BLOCKED_SCIENCE | 标 `designed_cue`；不可宣称自然发声 |
 | `AUD-BIO-FROG-CALL-01` | biology | 预留叫声 | TBD | P2 | BLOCKED_SCIENCE | taxonomy、behavior、region、season、source/license 全批准 |
 | `AUD-BIO-WATER-ENTRY-01` | biology | 小型生物入水/移动水声 | 8 one-shots | P1 | BLOCKED_SCIENCE | 事件和尺寸审核；不固定到未经批准 species |
@@ -215,7 +215,7 @@ P2 生物 cue 未批准时保持安静，不阻塞核心玩法；不得用相近
 - [ ] 所有实际运行时文件都能反查一个 manifest ID，且状态为 APPROVED。
 - [ ] P0 项无 PLANNED/IN_PRODUCTION/IN_REVIEW/BLOCKED 残留；明确不需要的 P1/P2 项从当前构建引用中移除。
 - [ ] 每个资产有 source、owner、license、reviewers、review date 与导出规格。
-- [ ] 四个 species 的视觉/音频只使用 APPROVED 科学粒度；功能群代理严格使用 HOLD + functional_group_only 契约。
+- [ ] 四个 species 的视觉/音频只使用 APPROVED 科学粒度；功能群代理严格使用 HOLD + PUBLIC_FUNCTIONAL_GROUP 契约。
 - [ ] 没有候选种学名出现在代理 asset 文件名、metadata、caption、alt text、atlas key 或音频 tag。
 - [ ] 没有 emoji、CSS art、临时手绘 SVG、照片剪贴或未授权素材进入正式画面。
 - [ ] 1×/2×、灰度、色觉模拟、200% 页面缩放和减少动态版均人工检查。

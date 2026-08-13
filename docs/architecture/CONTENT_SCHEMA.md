@@ -3,7 +3,7 @@
 状态：Phase 0 normative draft | 最后核验：2026-08-13
 适用范围：`packages/science-data`、`packages/game-content` 及其编译产物
 
-本文定义数据形状和跨数据不变量。示例是 TypeScript 类型草案，不是本任务的代码实现。所有 authored JSON 在进入应用前必须由 Zod 4 `strictObject` schema 校验，未知字段即错误；类型定义只能从 schema 推导，不能手写第二份漂移的 interface。[Zod 4](https://zod.dev/packages/zod)
+本文定义数据形状和跨数据不变量。Phase 0 的机器真相是包内 JSON、JSON Schema、TypeScript contract 与无依赖 `validate.mjs` 的共同结果；校验器负责阻止它们的枚举和跨引用漂移。应用实现开始后，以 Zod 4 `strictObject` 作为 authored JSON 的单一运行时 schema，并从 schema 推导应用类型；未知字段即错误。[Zod 4](https://zod.dev/packages/zod)
 
 ## 1. 分层与发布原则
 
@@ -42,12 +42,14 @@ study.jp-paddy.living-paddy
 source.doi.10-xxxx-example
 ```
 
+TypeScript contract 使用命名 template-literal 类型（如 `SourceId = \`source.ref.${string}\``、`ClaimId = \`claim.science.${string}\``、`ContentId = \`organism.${string}.${string}\``、`SlotId = \`slot.${string}.${string}\``）；完整小写、段数、长度与跨引用仍由运行时 schema/validator 强制。
+
 要求：
 
-- ID 在一个 `contentSchemaVersion` 内唯一且不可由 display name 动态生成。
+- ID 在一个 `schemaVersion` 内唯一且不可由 display name 动态生成。
 - taxonomy 修订只改变引用目标或 accepted name，不迫使 gameplay ID 改名。
 - Study roster 使用 `slotId + entityContentId`；替换一个候选实体只改 `entityContentId`，规则不得写科学名。
-- core、协议、存档只持有 ID；拉丁名和本地名只存在于经过 gate 的内容投影。
+- core 与协议只持有 ID；拉丁名和本地名只存在于经过 gate 的内容投影。
 
 ### 2.2 数值
 
@@ -68,10 +70,20 @@ type FixedPoint = {
 科学审阅日期是 ISO `YYYY-MM-DD`；不得参与 simulation。bundle 版本：
 
 ```ts
-type ContentManifest = {
-  contentSchemaVersion: 1;
-  contentVersion: string;       // human-readable build version
+type AuthoredContentManifest = {
+  schemaVersion: 1;
+  contentVersion: "phase0.1";
   engineContractVersion: 1;
+  studyId: "study.jp-paddy.living-paddy";
+  observationDays: 4;
+  advanceCount: 3;
+  interventionCapacityPerRolePerDay: 2;
+  reconnectGraceSeconds: 120;
+  roleBinding: "LOCK_ON_FIRST_SELECTION";
+  durableSaveResume: false;
+};
+
+type CompiledContentManifest = AuthoredContentManifest & {
   generatedAt: string;          // metadata only
   contentHash: string;          // sha256 of canonical compiled payload
 };
@@ -81,16 +93,17 @@ canonical payload 使用固定字段顺序、ID 排序和 UTF-8。`generatedAt` 
 
 ## 3. science-data
 
-建议 authored 布局：
+Phase 0 authored 布局是：
 
 ```text
-packages/science-data/src/data/
-  taxonomy/*.json
-  habitats/*.json
-  claims/*.json
-  interactions/*.json
-  sources/*.json
-  gates/*.json
+packages/science-data/
+  taxonomy/taxa.json
+  geography/geography.json
+  habitat/habitats.json
+  diet/diet.json
+  interactions/interactions.json
+  evidence/{claims,sources}.json
+  schema/{types.ts,science-data.schema.json}
 ```
 
 ### 3.1 来源
@@ -98,43 +111,51 @@ packages/science-data/src/data/
 ```ts
 type SourceRecord = {
   id: SourceId;
-  kind: "journal_article" | "monograph" | "dataset" | "authority_database";
-  title: string;
-  authors: readonly string[];
+  kind:
+    | "AUTHORITY_DATABASE"
+    | "AGGREGATOR_DATABASE"
+    | "PRIMARY_TAXONOMY"
+    | "PRIMARY_RESEARCH"
+    | "EXPERT_REVISION";
+  citation: string;
   year: number;
-  locator: { doi?: string; url?: string; isbn?: string };
-  accessedOn?: string;
-  notes?: string;                 // researcher-only
+  doi?: string;
+  url: string;
+  accessedAt: string;
+  reviewedAt: string;
+  notes: string;                 // researcher-only
 };
 ```
 
-`locator` 至少一个字段。博客、搜索摘要和 AI 输出不能作为正式 source。
+`url` 必须是 HTTPS。博客、搜索摘要和 AI 输出不能作为正式 source。
 
 ### 3.2 Taxonomy
 
 ```ts
-type TaxonBase = {
+type SpeciesTaxonRecord = {
   id: TaxonId;
-  taxonomySourceIds: readonly SourceId[];
-  reviewedOn: string;
-};
-
-type SpeciesTaxonRecord = TaxonBase & {
   rank: "species";
   acceptedScientificName: string;
   authority: string;
-  synonyms: readonly {
+  acceptedStatus: "ACCEPTED" | "DISPUTED_APPLICATION";
+  commonNames: Readonly<Record<string, string>>;
+  nameHistory: readonly {
     name: string;
-    authority?: string;
-    status: "synonym" | "historical_usage" | "superseded_combination";
-    sourceIds: readonly SourceId[];
+    relationship: string;
   }[];
+  sourceIds: readonly SourceId[];
+  claimIds: readonly ClaimId[];
+  scienceGate: ScienceGate;
 };
 
-type FunctionalGroupRecord = TaxonBase & {
+type FunctionalGroupRecord = {
+  id: TaxonId;
   rank: "functional_group";
   internalLabel: string;
-  memberTaxonIds?: readonly TaxonId[];
+  memberTaxonIds: readonly TaxonId[];
+  sourceIds: readonly SourceId[];
+  claimIds: readonly ClaimId[];
+  scienceGate: ScienceGate;
 };
 
 type TaxonRecord = SpeciesTaxonRecord | FunctionalGroupRecord;
@@ -146,31 +167,20 @@ type TaxonRecord = SpeciesTaxonRecord | FunctionalGroupRecord;
 
 ```ts
 type EvidenceConfidence = "HIGH" | "MEDIUM" | "LOW" | "GAMEPLAY_ONLY";
-type ClaimScope = "taxon" | "functional_group" | "habitat" | "interaction";
-
 type EvidenceClaim = {
   id: ClaimId;
-  subjectId: TaxonId | HabitatId | InteractionEvidenceId;
-  scope: ClaimScope;
-  predicate:
-    | "occurs_in"
-    | "uses_habitat"
-    | "feeds_on"
-    | "preys_on"
-    | "competes_with"
-    | "depends_on"
-    | "associated_with";
-  objectId: TaxonId | HabitatId;
-  geography: readonly string[];
-  season?: readonly string[];
+  subjectId: TaxonId;
+  category: string;
+  statement: string;
+  evidenceLevel: "SCIENTIFIC_FACT" | "SCIENCE_INFORMED_MODEL";
+  confidence: Exclude<EvidenceConfidence, "GAMEPLAY_ONLY">;
   sourceIds: readonly SourceId[];
-  evidenceSummary: string;
-  confidence: EvidenceConfidence;
-  reviewedOn: string;
+  locator: string;
+  playerFactEligible: boolean;
 };
 ```
 
-`EvidenceClaim` 不含 gameplay coefficient。`GAMEPLAY_ONLY` claim 必须位于 game-content abstraction 记录，不得伪装为有 source 的现实结论。
+`EvidenceClaim` 不含 gameplay coefficient。`GAMEPLAY_ONLY` 记录只位于 game-content parameter/abstraction，不得伪装为有 source 的现实 claim。
 
 ### 3.4 Science Gate
 
@@ -182,23 +192,17 @@ type PlayerVisibility =
   | "RESEARCHER_ONLY"
   | "HIDDEN";
 
-type ScienceGateRecord = {
-  id: GateId;
-  subjectId: TaxonId;
+type ScienceGate = {
   gateStatus: GateStatus;
   playerVisibility: PlayerVisibility;
-  steps: {
-    taxonomy: "PASS" | "HOLD" | "FAIL";
-    geography: "PASS" | "HOLD" | "FAIL";
-    habitat: "PASS" | "HOLD" | "FAIL";
-    dietAndInteraction: "PASS" | "HOLD" | "FAIL";
-    gameplayAbstraction: "PASS" | "HOLD" | "FAIL";
-  };
+  taxonomy: GateStatus;
+  geography: GateStatus;
+  habitat: GateStatus;
+  dietInteraction: GateStatus;
+  gameplayAbstraction: GateStatus;
   approvedClaimIds: readonly ClaimId[];
   blockedClaimIds: readonly ClaimId[];
-  reviewer: string;
-  reviewedOn: string;
-  rationale: string;
+  decision: string;
   proxyPolicy?: {
     allowedUse: "FUNCTIONAL_GROUP_PROXY_ONLY";
     publicLabel: string;
@@ -219,68 +223,65 @@ type ScienceGateRecord = {
 | `HOLD` | `PUBLIC_FUNCTIONAL_GROUP`、`RESEARCHER_ONLY`、`HIDDEN` | 只有 `PUBLIC_FUNCTIONAL_GROUP + proxyPolicy`，且 game-content 另有 Study allowlist | 只允许功能群级 HIGH/MEDIUM claim；不得展示 accepted species 或 LOW 种级断言 |
 | `REJECTED` | `RESEARCHER_ONLY`、`HIDDEN` | 否 | 否 |
 
-任何 step 为 `FAIL` 时 gate 只能 `REJECTED`。`HOLD + PUBLIC_FUNCTIONAL_GROUP` 必须有 `proxyPolicy`；允许它进入哪些 Study 属于 game-content policy，science-data 不引用 Study ID。`APPROVED + PUBLIC_SPECIES` 必须关联 rank 为 `species` 的完整 taxonomy。
+任何 step 为 `REJECTED` 时 gate 只能 `REJECTED`。`HOLD + PUBLIC_FUNCTIONAL_GROUP` 必须有 `proxyPolicy`；允许它进入哪些 Study 属于 game-content policy，science-data 不引用 Study ID。`APPROVED + PUBLIC_SPECIES` 必须关联 rank 为 `species` 的完整 taxonomy。Gate 作为 science subject 的唯一内嵌审阅结果存在，不另建可漂移的 gate ID。
+
+### 3.5 科学 interaction 节点
+
+`ScientificInteraction` 唯一使用 `actorId + targetId`，不用容易与 bibliographic source 混淆的 `sourceId`。两端必须引用 taxon/functional-group subject，或 `interactions.json` 中显式声明的 `modelNodes`。`ENVIRONMENTAL_FACTOR` 与 `MODEL_INDEX` 节点只给因果图稳定 ID；它们的描述不得伪装成新的科学 claim，具体方向仍必须引用已有 `claimIds`。
 
 ## 4. game-content
 
-建议 authored 布局：
+Phase 0 authored 布局是：
 
 ```text
-packages/game-content/src/content/
+packages/game-content/src/
+  manifest.json
+  types.ts
   organisms/*.json
-  interactions/*.json
-  balancing/*.json
-  studies/*.json
-  observations/*.json
-  abstractions/*.json
+  evidence/study-01.json
 ```
 
 ### 4.1 可玩实体
 
 ```ts
 type PlayableEntityDefinition = {
+  schemaVersion: 1;
   contentId: ContentId;
+  rosterSlotId: SlotId;
   entityKind: "species" | "functional_group";
-  scienceGateId: GateId;
-  presentation: {
-    commonName: string;
-    shortDescription: string;
-    visualAssetId: AssetId;
-    scaleClass: "MICRO" | "SMALL" | "MEDIUM" | "LARGE";
+  scienceSubjectId: TaxonId;
+  science: {
+    claimIds: readonly ClaimId[];
+    playerFacts: readonly { text: string; claimIds: readonly ClaimId[] }[];
+    limitations: readonly string[];
   };
-  habitatTags: readonly HabitatTag[];
-  trophicRoles: readonly (
-    | "PRODUCER"
-    | "PRIMARY_CONSUMER"
-    | "DETRITIVORE"
-    | "PREDATOR"
-  )[];
-  model: OrganismModelParameters;
-  abstractionIds: readonly AbstractionId[];
+  gameplay: {
+    role: string;
+    parameters: Readonly<Record<string, GameplayParameter>>;
+  };
   proxyUsage?: {
     allowedStudyIds: readonly StudyId[];
   };
 };
 ```
 
-`entityKind` 必须与 gate 的公开层级一致。authored schema 不接受 `scientificName`；编译器只可从 `APPROVED + PUBLIC_SPECIES` 的 `SpeciesTaxonRecord.acceptedScientificName` 注入 player projection。`HOLD` 实体必须是 `functional_group`，且 `proxyUsage.allowedStudyIds` 必须非空并受 gate 的 `FUNCTIONAL_GROUP_PROXY_ONLY` 约束。
+`entityKind` 必须与 `scienceSubjectId` 所指 gate 的公开层级一致。authored schema 不接受 `scientificName`、`names` 或重复的 gate/visibility 字段；编译器只可从 `APPROVED + PUBLIC_SPECIES` 的 `SpeciesTaxonRecord` 注入名称投影。`HOLD` 实体必须是 `functional_group`，且 `proxyUsage.allowedStudyIds` 必须非空并受 science subject 的 `FUNCTIONAL_GROUP_PROXY_ONLY` 约束。
 
 ### 4.2 Gameplay abstraction
 
 ```ts
 type GameplayAbstraction = {
   id: AbstractionId;
-  subjectContentIds: readonly ContentId[];
   evidenceClaimIds: readonly ClaimId[];
   evidence: string;       // reality-supported direction
   model: string;          // implemented rule
   abstraction: string;    // compression/simplification
-  confidence: EvidenceConfidence;
-  playerFacing: boolean;
+  confidence: "HIGH" | "MEDIUM";
+  parameterClass: "GAMEPLAY_ONLY";
 };
 ```
 
-`playerFacing: true` 时 `confidence` 不得为 `LOW` 或 `GAMEPLAY_ONLY`。游戏参数可以依赖 LOW/GAMEPLAY_ONLY 设计判断，但 UI 必须以观察性/不确定语言呈现，不能成为“物种事实”。
+`evidence` 只概括 claim 已支持的现实方向；`model` 与 `abstraction` 明确 Terrarium 实现了什么及压缩了什么。参数一律标为 `GAMEPLAY_ONLY`，映射置信度不得为 `LOW` 或 `GAMEPLAY_ONLY`。游戏参数可以依赖 LOW/GAMEPLAY_ONLY 设计判断，但 UI 必须以观察性/不确定语言呈现，不能成为“物种事实”。
 
 ### 4.3 Interaction
 
@@ -318,7 +319,7 @@ type StudyDefinition = {
   researchQuestion: string;
   observationPeriodDays: number;
   roster: readonly {
-    slotId: string;
+    slotId: SlotId;
     entityContentId: ContentId;
     initialPopulation: FixedPoint;
     allowed: boolean;
@@ -337,7 +338,7 @@ type StudyDefinition = {
 };
 ```
 
-Vertical Slice 使用 `study.jp-paddy.living-paddy`，`observationPeriodDays` 以能形成 10–15 分钟体验的最小天数为准，不提前采用 Full MVP 的 25–35 天。
+Vertical Slice 使用 `study.jp-paddy.living-paddy`，`observationPeriodDays` 固定为 `4`，产生三次 Advance/Resolve；不提前采用 Full MVP 的 25–35 天。
 
 ### 4.5 Intervention
 
@@ -378,6 +379,7 @@ type EvidenceRule = {
   hypothesisTag: string;
   signalIds: readonly string[];
   outcome:
+    | "INSUFFICIENT"
     | "CONTRADICTED"
     | "WEAKLY_SUPPORTED"
     | "SUPPORTED"
@@ -395,35 +397,30 @@ Vertical Slice 的摇蚊槽位按以下**强制**内容记录处理；这不是 
 ```json
 {
   "contentId": "organism.jp-paddy.chironomid-proxy",
+  "rosterSlotId": "slot.jp-paddy.chironomid",
   "entityKind": "functional_group",
-  "gateStatus": "HOLD",
-  "playerVisibility": "PUBLIC_FUNCTIONAL_GROUP",
-  "allowedUse": "FUNCTIONAL_GROUP_PROXY_ONLY",
-  "publicLabel": "日本水田摇蚊功能群代理",
+  "scienceSubjectId": "taxon.jp-paddy.chironomid-guild",
   "proxyUsage": {
     "allowedStudyIds": ["study.jp-paddy.living-paddy"]
-  },
-  "prohibitedPresentation": [
-    "SCIENTIFIC_NAME",
-    "SPECIES_LEVEL_FACT",
-    "LOW_CONFIDENCE_FACT"
-  ]
+  }
 }
 ```
+
+对应 science subject 唯一持有 `gateStatus=HOLD`、`playerVisibility=PUBLIC_FUNCTIONAL_GROUP`、公开标签和三项 `prohibitedPresentation`；game-content 不复制这些字段。
 
 额外不变量：
 
 - Study 01 只能通过 `entityContentId` 引用该代理，任何候选学名不得出现在 Study、protocol enum、asset key、class name 或玩家文案。
 - compiled player projection 中 `scientificName` 必须缺省，不能是空字符串或占位名。
-- 只有 subject scope 为 `functional_group` 且 confidence 为 `HIGH`/`MEDIUM` 的 approved claim 可以进入 notebook Sources。
+- 只有 `subjectId` 指向该 `functional_group`、confidence 为 `HIGH`/`MEDIUM`，且列入 gate `approvedClaimIds` 的 claim 可以进入 notebook Sources。
 - internal taxonomy candidate 可以保留在 researcher-only science record，但编译 player bundle 时必须结构性删除，而非依赖 UI 隐藏。
-- 将来 Gate 通过时，以新的 approved `entityContentId` 替换 Study roster mapping；不保留代理兼容 alias，不静默改写已有 save。
+- 将来 Gate 通过时，以新的 approved `entityContentId` 替换 Study roster mapping；不保留代理兼容 alias，也不热改正在运行的 room 或已编译 bundle。
 
 ## 6. 编译产物
 
 ```ts
 type CompiledContentBundle = {
-  manifest: ContentManifest;
+  manifest: CompiledContentManifest;
   simulation: {
     organisms: Readonly<Record<ContentId, RuntimeOrganismDefinition>>;
     interactions: readonly RuntimeInteractionDefinition[];
@@ -435,7 +432,7 @@ type CompiledContentBundle = {
     sources: Readonly<Record<SourceId, PlayerSourceContent>>;
   };
   audit: {
-    gateRecordIds: readonly GateId[];
+    scienceSubjectIds: readonly TaxonId[];
     abstractionIds: readonly AbstractionId[];
     sourceIds: readonly SourceId[];
   };

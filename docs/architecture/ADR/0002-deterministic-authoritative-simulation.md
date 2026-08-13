@@ -5,7 +5,7 @@
 
 ## Context
 
-双人观察必须针对同一生态状态；断线、重播、save/resume 和测试也要求结果可复现。客户端帧率、消息顺序、JavaScript 随机数或遍历顺序若影响生态，会让两人看到不同因果。
+双人观察必须针对同一生态状态；断线重连、重播和测试也要求结果可复现。客户端帧率、消息顺序、JavaScript 随机数或遍历顺序若影响生态，会让两人看到不同因果。
 
 ## Decision
 
@@ -13,16 +13,16 @@
 
 - core API 以 immutable input 返回新 state、domain events 和 Study evaluation；不做 I/O。
 - server 接受玩家 intent，按 role/phase/revision/capacity 校验后，在双方确认时一次性 `resolveDay`。
-- 固定 `@noble/hashes`、`pure-rand` 的精确版本和算法。每次 draw 以 `baseSeed + day/stage/rule/subject/purpose/ordinal` 的规范 key 经 SHA-256 派生 32-bit 子 seed，再用 `xoroshiro128plus` 无偏 distribution；checkpoint 只存 128-bit `baseSeed`。
+- 固定 `@noble/hashes`、`pure-rand` 的精确版本和算法。每次 draw 以 `baseSeed + day/stage/rule/subject/purpose/ordinal` 的规范 key 经 SHA-256 派生 32-bit 子 seed，再用 `xoroshiro128plus` 无偏 distribution；live room 只存 128-bit `baseSeed`。
 - canonical ID 排序、阶段快照/delta、整数或定点量消除遍历与浮点累计差异。
 - client 只渲染 server projection；本地 preview/animation 永不回写 simulation。
-- state checkpoint 是真相，domain events 是解释、观察和 playback 的派生事实，不采用事件溯源。
+- live `SimulationState` 是真相，domain events 是解释、观察和 playback 的派生事实，不采用事件溯源。
 
 ## Consequences
 
-同一 build/content/seed/inputs 可做 golden hash，save 无需序列化库内部 RNG 状态，网络重试也不会重新掷随机数。新增无关 draw 不扰动已有 keyed draw。服务端承受每日 resolution，但 7×7、少量实体且逐日推进，单进程足够。
+同一 engine contract/content/seed/inputs 可做 golden hash，网络重试不会重新掷随机数。新增无关 draw 不扰动已有 keyed draw。服务端承受每日 resolution，但 7×7、少量实体且逐日推进，单进程足够。
 
-规则、算法或 RNG 顺序改变会改变结果，因此必须改变 `engineBuildId` 并拒绝旧 save；不提供兼容 replay。
+规则、算法或 RNG 顺序改变会改变结果，因此必须提升 `engineContractVersion`，并与 web/server/content 精确匹配；不提供兼容 replay。
 
 ## Rejected alternatives
 

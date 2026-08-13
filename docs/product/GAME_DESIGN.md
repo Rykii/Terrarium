@@ -38,8 +38,8 @@ Observe → Hypothesize → Discuss → Intervene → Advance
 1. 创建者在 Landing 选择“创建实验”。
 2. 系统创建匿名 Room 和 PlayerSession，展示 6 位 Invite Code 与可复制链接。
 3. 加入者打开链接或输入 Code，填写本局显示名；显示名仅存在当前 session。
-4. 双方进入 Discipline Select。先锁定者占用角色；另一个角色仍可选。已占用角色不可选择。
-5. 双方分别确认环境观察员/生物观察员。任一方修改选择都会清除双方 Ready。
+4. 双方进入 Discipline Select。首次成功确认角色即把该角色绑定到当前 seat；另一个角色仍可选，已占用角色不可选择。
+5. 角色绑定后直到 Room 销毁都不能切换；双方只能分别设置或取消 Ready，Ready 不改变角色绑定。
 6. 双方 Ready 后进入 Study Brief。创建者没有额外权限。
 
 异常流程由 [UX_SPEC](../design/UX_SPEC.md#8-网络等待与异常状态) 定义；Room 未满时不能启动，不能用 AI 或单人替位。
@@ -122,10 +122,10 @@ Vertical Slice 工具：
 
 | 能力 ID | 玩家动作 | Capacity | 反馈 | 限制 |
 | --- | --- | ---: | --- | --- |
-| `env.irrigate_patch` | 给一个中心 Hex 及其获批影响范围补水 | 1 | 预览受影响 Hex、方向和强度等级 | 具体传播与生态作用来自模型内容 |
-| `env.drain_patch` | 降低一个局部连通区域水位 | 1 | 预览局部范围与“更浅”趋势 | 不能把结果显示为现实单位 |
-| `env.shade_patch` | 对最多两个相邻 Hex 增加临时遮阴 | 1 | 预览光照趋势 | 与生物结果的关联必须有 Ledger/抽象说明 |
-| `env.no_intervention` | 明确保留本日状态 | 0 | 记录为实验选择 | 仍需提交，避免把无操作误认为忘记 |
+| `intervention.environment.irrigate-patch` | 给一个中心 Hex 及其获批影响范围补水 | 1 | 预览受影响 Hex、方向和强度等级 | 具体传播与生态作用来自模型内容 |
+| `intervention.environment.drain-patch` | 降低一个局部连通区域水位 | 1 | 预览局部范围与“更浅”趋势 | 不能把结果显示为现实单位 |
+| `intervention.environment.shade-patch` | 对最多两个相邻 Hex 增加临时遮阴 | 1 | 预览光照趋势 | 与生物结果的关联必须有 Ledger/抽象说明 |
+| `intervention.environment.no-intervention` | 明确保留本日状态 | 0 | 记录为实验选择 | 仍需提交，避免把无操作误认为忘记 |
 
 观察输出使用定性等级与趋势，例如“东南浅水正在明显收缩”；只有角色 Lens 可显示模型单位或更细分级，且标注“模型读数”。
 
@@ -137,12 +137,12 @@ Vertical Slice 工具：
 
 | 能力 ID | 玩家动作 | Capacity | 反馈 | 限制 |
 | --- | --- | ---: | --- | --- |
-| `bio.relocate_cluster` | 将一个获准移动的局部生物群移到合法目标 Hex | 1 | 预览来源/目的地适宜性等级 | 不是自由增殖；目标与数量受模型限制 |
-| `bio.place_refuge` | 放置一个临时栖息结构 | 1 | 预览覆盖范围，不预告具体物种收益 | 结构作用须引用科学或标为 gameplay abstraction |
-| `bio.temporary_exclosure` | 对一个 Hex 放置一日临时隔离结构 | 2 | 预览可进入/不可进入的模型类别 | 不生成现实功效断言；Day 后自动移除 |
-| `bio.no_intervention` | 明确保留本日状态 | 0 | 记录为实验选择 | 仍需提交 |
+| `intervention.biological.relocate-cluster` | 将一个获准移动的局部生物群移到合法目标 Hex | 1 | 预览来源/目的地适宜性等级 | 不是自由增殖；目标与数量受模型限制 |
+| `intervention.biological.place-refuge` | 放置一个临时栖息结构 | 1 | 预览覆盖范围，不预告具体物种收益 | 结构作用须引用科学或标为 gameplay abstraction |
+| `intervention.biological.temporary-exclosure` | 对一个 Hex 放置一日临时隔离结构 | 2 | 预览可进入/不可进入的模型类别 | 不生成现实功效断言；Day 后自动移除 |
+| `intervention.biological.no-intervention` | 明确保留本日状态 | 0 | 记录为实验选择 | 仍需提交 |
 
-功能群代理可以作为观察对象和模型群体，但 UI 只使用 `proxy.jp_paddy_chironomid` 的功能群名。它不能出现在种级筛选、种级迁移说明或种级关系文案中。
+功能群代理可以作为观察对象和模型群体，但 UI 只使用 `organism.jp-paddy.chironomid-proxy` 的功能群名。它不能出现在种级筛选、种级迁移说明或种级关系文案中。
 
 ### 5.3 Capacity 规则
 
@@ -226,18 +226,18 @@ Vertical Slice 工具：
 
 | 状态 | 玩家文案 | 使用条件 |
 | --- | --- | --- |
-| `contradicted` | 当前观察与预期相反 | 至少一个已配置的诊断指标越过反向阈值 |
-| `weakly_supported` | 有相符迹象，但也可能有其他解释 | 单一或低区分度证据 |
-| `supported` | 多条观察与预期一致 | 达到 Study 内容配置的组合条件 |
-| `strongly_supported` | 本局多次、较有区分度的观察一致 | 仅在 Study 配置明确允许且有多日证据时 |
-| `insufficient` | 目前证据不足 | 默认；指标缺失、信号相互冲突或观察期不足 |
+| `CONTRADICTED` | 当前观察与预期相反 | 至少一个已配置的诊断指标越过反向阈值 |
+| `WEAKLY_SUPPORTED` | 有相符迹象，但也可能有其他解释 | 单一或低区分度证据 |
+| `SUPPORTED` | 多条观察与预期一致 | 达到 Study 内容配置的组合条件 |
+| `STRONGLY_SUPPORTED` | 本局多次、较有区分度的观察一致 | 仅在 Study 配置明确允许且有多日证据时 |
+| `INSUFFICIENT` | 目前证据不足 | 默认；指标缺失、信号相互冲突或观察期不足 |
 
 状态评价是**本局模型中的证据更新**。旁边固定显示：“这不是对现实生态关系的最终确认。”绝不使用 Confirmed、True 或 Correct。
 
 ### 7.5 科学与代理内容保护
 
 - Hypothesis 选择器按 `playerVisibility` 过滤对象。
-- `proxy.jp_paddy_chironomid` 显示为“日本水田摇蚊（功能群）”并带“功能群代理”标签。
+- `organism.jp-paddy.chironomid-proxy` 显示为“水田摇蚊功能群”并带“功能群代理”标签。
 - 对该代理的 Observation 和 Evidence 使用群体措辞，不生成种级行为、食性、分布或音声断言。
 - Relationships 中代理节点使用功能群形状；不能用隐含种级识别的插图或学名 alt text。
 - Gate 变为 REJECTED 时，构建应失败或 Study 内容必须移除引用；不使用旧种名 fallback。
@@ -248,7 +248,7 @@ Vertical Slice 工具：
 
 | 字段 | 规格 |
 | --- | --- |
-| `studyId` | `study.a_living_paddy.vs` |
+| `studyId` | `study.jp-paddy.living-paddy` |
 | Research Question | 在有限人工干预下，这个微型水田生态系统能否维持稳定？ |
 | Board | 7 × 7 Hex；浅水稻田、泥底、稻株、草埂、小水沟、湿生植被/腐殖质视觉区 |
 | Days | Day 1–4，三次 Resolve |
@@ -316,7 +316,7 @@ Outcome 使用 Study 配置的多指标评估，不以单一物种数量决定�
 
 - 任一玩家断线，世界在 2 秒内进入 `PeerPaused`；不继续倒计时、Resolve 或 Watch。
 - 已连接玩家可继续浏览当前公共画面和自己的 Notebook，但不能修改 committed plan 或推进。
-- 断线玩家在 90 秒宽限期内用 ReconnectToken 返回原角色、原 Day、原草稿和原镜头默认位置；私有报告不能换角色读取。
+- 断线玩家在 120 秒宽限期内用 ReconnectToken 返回原角色、原 Day、原草稿和原镜头默认位置；私有报告不能换角色读取。
 - Watch 中断线时服务端记录时间轴位置；重连后双方从最近事件边界（不超过 2 秒回退）同步恢复。
 - 宽限期结束显示“实验会话已中止”，允许返回首页；不提供机器人接管。
 
@@ -330,7 +330,7 @@ Outcome 使用 Study 配置的多指标评估，不以单一物种数量决定�
 - [ ] Study 至少存在两种可解释干预路径与一个诚实的 Inconclusive 路径。
 - [ ] Watch 每次突出 2–4 个事件，普通与减少动态模式信息顺序等价。
 - [ ] Outcome 能追溯到 DayResult、干预、Observation、Hypothesis revision 和 abstraction note。
-- [ ] 功能群代理在所有游戏流程仅以 `proxy.jp_paddy_chironomid` 和功能群玩家名出现。
+- [ ] 功能群代理在所有游戏流程仅以 `organism.jp-paddy.chironomid-proxy` 和功能群玩家名出现。
 - [ ] 通过 [MVP_PLAN](./MVP_PLAN.md#8-vertical-slice-人工试玩-gate) 的 A–F gate 后，才允许增加物种或 Study。
 
 ## 13. 关联文档

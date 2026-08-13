@@ -1,21 +1,19 @@
 {
   "schemaVersion": 1,
-  "id": "pardosa-pseudoannulata",
-  "rosterSlot": "pond-wolf-spider",
-  "contentStatus": "SCIENCE_GATE_PASS",
-  "scientificName": "Pardosa pseudoannulata",
-  "names": { "zh-Hans": "拟环纹豹蛛", "ja": "キクヅキコモリグモ", "en": "pond wolf spider" },
+  "contentId": "organism.jp-paddy.spider",
+  "rosterSlotId": "slot.jp-paddy.spider",
+  "entityKind": "species",
+  "scienceSubjectId": "taxon.jp.pardosa-pseudoannulata",
   "science": {
-    "claimIds": ["claim-spider-taxonomy", "claim-spider-japan-kanto-paddy", "claim-spider-microhabitat", "claim-spider-eats-leafhopper", "claim-spider-eats-chironomids"],
+    "claimIds": ["claim.science.spider-taxonomy", "claim.science.spider-japan-kanto-paddy", "claim.science.spider-microhabitat", "claim.science.spider-eats-leafhopper", "claim.science.spider-eats-chironomids"],
     "playerFacts": [
-      { "text": "拟环纹豹蛛在东京水田有直接记录，常活动于稻株基部。", "claimIds": ["claim-spider-japan-kanto-paddy", "claim-spider-microhabitat"] },
-      { "text": "田间直接观察记录了它捕食黑尾叶蝉与摇蚊。", "claimIds": ["claim-spider-eats-leafhopper", "claim-spider-eats-chironomids"] }
+      { "text": "拟环纹豹蛛在东京水田有直接记录，常活动于稻株基部。", "claimIds": ["claim.science.spider-japan-kanto-paddy", "claim.science.spider-microhabitat"] },
+      { "text": "田间直接观察记录了它捕食黑尾叶蝉与摇蚊。", "claimIds": ["claim.science.spider-eats-leafhopper", "claim.science.spider-eats-chironomids"] }
     ],
     "limitations": ["每日捕食上限和空间搜索半径均为游戏参数。", "摇蚊证据只到类群层级。"]
   },
   "gameplay": {
     "role": "GROUND_HUNTING_PREDATOR",
-    "modelEntity": "wolf-spider-population",
     "parameters": {
       "initialPopulationUnits": { "value": 5, "unit": "abstract population units", "classification": "GAMEPLAY_ONLY", "rationale": "Keeps predation detectable without automatically controlling consumers." },
       "dailyPreyDemand": { "value": 0.25, "unit": "food index per population unit", "classification": "GAMEPLAY_ONLY", "rationale": "Combines maintenance and activity into one readable condition input." },

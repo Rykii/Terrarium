@@ -11,7 +11,7 @@ Colyseus schema 的字段顺序参与编码，server/client schema 不一致会�
 
 ## Decision
 
-- full `SimulationState` 仅存在 server 内存/checkpoint；网络只同步 player projection。
+- full `SimulationState` 仅存在 server 内存；网络只同步 player projection。
 - Room schema 含一个共享 public projection 和两个小 private projection。
 - 两个 private root fields 分别以 `@view(1)`、`@view(2)` 标注；每个 client join 时分配空的独立 `StateView`，首次成功选择角色后按可信 server role 加对应 tag。角色选择一次后锁定，禁止看过一方数据再切换。
 - `packages/game-protocol` 同时提供 concrete Colyseus Schema、Zod command/HTTP schemas、消息名和错误码；server/web 不互相导入源码。
@@ -24,7 +24,7 @@ Colyseus 官方说明默认 state 全部可见、`StateView` 适合 per-client p
 
 隐私边界在编码层成立，client bundle 也没有隐藏科学/平衡数据。代价是 server 必须维护 domain-to-protocol mapping，并对两个 decoder 做泄漏测试。
 
-schema 或协议变化直接使旧 client/save 不兼容；这符合 Private Experimental Build 的更新策略。
+schema 或协议变化直接使旧 client 不兼容；同一部署只运行精确匹配版本，这符合 Private Experimental Build 的更新策略。
 
 ## Rejected alternatives
 

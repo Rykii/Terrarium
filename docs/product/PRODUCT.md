@@ -67,13 +67,13 @@ Vertical Slice 有五个**生物内容位**，不等同于五个已获科学批�
 
 | contentId | 产品内功能 | Phase 0 展示策略 | 必要 Science Gate |
 | --- | --- | --- | --- |
-| `species.oryza_sativa` | 生产者/生境视觉锚点 | 玩家名与学名仅取科学资料 | Taxonomy、Geography、Habitat |
-| `species.nephotettix_cincticeps` | 小型消费者观察位 | 玩家名与学名仅取科学资料 | Taxonomy、Geography、Habitat、Interaction |
-| `proxy.jp_paddy_chironomid` | 小型消费者功能群代理 | 仅显示“日本水田摇蚊（功能群）”；不显示候选种学名 | `gateStatus=HOLD`；`playerVisibility=functional_group_only` |
-| `species.pardosa_pseudoannulata` | 捕食者观察位 | 玩家名与学名仅取科学资料 | Taxonomy、Geography、Habitat、Interaction |
-| `species.dryophytes_leopardus` | 两栖动物观察位 | 玩家名、accepted name 与历史名称均取科学资料 | Taxonomy revision、Geography、Habitat、Interaction |
+| `organism.jp-paddy.rice` | 生产者/生境视觉锚点 | 玩家名与学名仅取科学资料 | Taxonomy、Geography、Habitat |
+| `organism.jp-paddy.leafhopper` | 小型消费者观察位 | 玩家名与学名仅取科学资料 | Taxonomy、Geography、Habitat、Interaction |
+| `organism.jp-paddy.chironomid-proxy` | 小型消费者功能群代理 | 仅显示“水田摇蚊功能群”；不显示候选种学名 | `gateStatus=HOLD`；`playerVisibility=PUBLIC_FUNCTIONAL_GROUP` |
+| `organism.jp-paddy.spider` | 捕食者观察位 | 玩家名与学名仅取科学资料 | Taxonomy、Geography、Habitat、Interaction |
+| `organism.jp-paddy.frog` | 两栖动物观察位 | 玩家名、accepted name 与历史名称均取科学资料 | Taxonomy revision、Geography、Habitat、Interaction |
 
-原方案中的摇蚊种级候选 `Chironomus kiiensis` **不是 Vertical Slice 的正式 accepted roster 项**。科学任务已将其设为 HOLD；产品仅使用可替换的 `proxy.jp_paddy_chironomid` 支持 Study 01。后续即使底层候选变化，Study、Notebook、存档事件与资产引用仍指向代理 content ID；不得用兼容别名把旧种名带回玩家界面。
+原方案中的摇蚊种级候选 `Chironomus kiiensis` **不是 Vertical Slice 的正式 accepted roster 项**。科学任务已将其设为 HOLD；产品仅使用可替换的 `organism.jp-paddy.chironomid-proxy` 支持 Study 01。后续即使底层候选变化，Study、Notebook、domain event 与资产引用仍指向代理 content ID；不得用兼容别名把旧种名带回玩家界面。
 
 ### UI 所需最小科学接口
 
@@ -82,7 +82,7 @@ Vertical Slice 有五个**生物内容位**，不等同于五个已获科学批�
 ```text
 contentId
 gateStatus: APPROVED | HOLD | REJECTED
-playerVisibility: species | functional_group_only | hidden
+playerVisibility: PUBLIC_SPECIES | PUBLIC_FUNCTIONAL_GROUP | RESEARCHER_ONLY | HIDDEN
 displayName
 acceptedScientificName?: string
 confidence: HIGH | MEDIUM | LOW | GAMEPLAY_ONLY
@@ -93,9 +93,9 @@ reviewedDate
 
 发布规则：
 
-- `APPROVED + species`：允许显示经审阅的玩家名、accepted scientific name 与来源。
-- `HOLD + functional_group_only`：只显示功能群名和明确的“功能群代理”标签；隐藏种级学名、种级图鉴断言和种级关系文案。
-- `REJECTED` 或 `hidden`：不能进入玩家可见 roster、Observation、Hypothesis 选项或 Outcome。
+- `APPROVED + PUBLIC_SPECIES`：允许显示经审阅的玩家名、accepted scientific name 与来源。
+- `HOLD + PUBLIC_FUNCTIONAL_GROUP`：只显示功能群名和明确的“功能群代理”标签；隐藏种级学名、种级图鉴断言和种级关系文案。
+- `REJECTED`、`HIDDEN` 或 `RESEARCHER_ONLY`：不能进入玩家可见 roster、Observation、Hypothesis 选项或 Outcome。
 - `LOW` 与 `GAMEPLAY_ONLY`：可以驱动被明确标注为模型抽象的玩法，但不能写成自然界事实。
 - 缺记录、缺来源或状态未知时 fail closed：隐藏相关事实性文案并阻止 Study 进入可发布构建，不使用兜底学名。
 
@@ -125,14 +125,14 @@ Advance Day 是双方共同承诺。Resolve 之后的 Watch 用同步、可读�
 
 ## 7. Study 01 产品承诺
 
-Vertical Slice 只实现 **Study 01 — A Living Paddy / 活着的水田**。
+Vertical Slice 只实现 **Study 01 — A Living Paddy / 活着的水田**，唯一 ID 为 `study.jp-paddy.living-paddy`。
 
 - Research Question：在有限人工干预下，这个微型水田生态系统能否维持稳定？
 - Observation Period：四个观察日，包含三次 Advance Day。
 - Constraints：每位观察员每天 2 点 Intervention Capacity；不能更换角色；不能直接编辑系统数值。
 - Initial Conditions：由版本化 Study 内容和获批科学/模型记录提供，本文件不声明具体自然因果。
 - Outcome：五级结果之一，并展示造成判断的模型指标、玩家关键行动、证据强度与抽象说明。
-- Completion：双方完成 Day 4 Reflect 后进入 Outcome；断线恢复不重置 Study。
+- Completion：双方完成 Day 4 Reflect 后进入 Outcome；120 秒内的断线恢复不重置 Study。
 
 每局只需发布一个共享 Hypothesis；玩家可以创建更多，但 UI 不以数量奖励。完整机制见 [GAME_DESIGN](./GAME_DESIGN.md#8-study-01-脚本与节奏)。
 
@@ -186,7 +186,7 @@ Vertical Slice 只实现 **Study 01 — A Living Paddy / 活着的水田**。
 - [ ] 两个角色的私有观察和干预能力均在至少一次有效决策中被使用。
 - [ ] Notebook 支持 Observation → Hypothesis → Evidence 的可追溯链。
 - [ ] 所有科学可见内容遵守 `gateStatus`、`playerVisibility`、confidence 与 evidence refs。
-- [ ] `proxy.jp_paddy_chironomid` 的 UI、日志、Notebook、Outcome 和资产 alt text 均不显示候选种学名或种级断言。
+- [ ] `organism.jp-paddy.chironomid-proxy` 的 UI、日志、Notebook、Outcome 和资产 alt text 均不显示候选种学名或种级断言。
 - [ ] 结果页显示 Outcome、关键证据、玩家干预、模型抽象和来源入口，不显示 Win/Lose 或分数。
 - [ ] 通过 [UX_SPEC](../design/UX_SPEC.md#13-ux-验收标准)、[ART_DIRECTION](../design/ART_DIRECTION.md#12-美术验收标准)、[AUDIO_DIRECTION](../design/AUDIO_DIRECTION.md#10-声音验收标准) 与 [MVP_PLAN](./MVP_PLAN.md#8-vertical-slice-人工试玩-gate) 的相应 gate。
 

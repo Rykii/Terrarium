@@ -6,8 +6,9 @@
     "date": { "type": "string", "format": "date" },
     "confidence": { "enum": ["HIGH", "MEDIUM", "LOW", "GAMEPLAY_ONLY"] },
     "scientificConfidence": { "enum": ["HIGH", "MEDIUM", "LOW"] },
-    "sourceId": { "type": "string", "pattern": "^src-[a-z0-9-]+$" },
-    "claimId": { "type": "string", "pattern": "^claim-[a-z0-9-]+$" },
+    "canonicalId": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9-]+){2,}$", "maxLength": 96 },
+    "sourceId": { "type": "string", "pattern": "^source\\.ref\\.[a-z0-9-]+$" },
+    "claimId": { "type": "string", "pattern": "^claim\\.science\\.[a-z0-9-]+$" },
     "source": {
       "type": "object",
       "additionalProperties": false,
@@ -43,23 +44,41 @@
     "scienceGate": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["overall", "taxonomy", "geography", "habitat", "dietInteraction", "gameplayAbstraction", "decision"],
+      "required": ["gateStatus", "playerVisibility", "taxonomy", "geography", "habitat", "dietInteraction", "gameplayAbstraction", "approvedClaimIds", "blockedClaimIds", "decision"],
       "properties": {
-        "overall": { "enum": ["PASS", "HOLD", "EXCLUDED"] },
-        "taxonomy": { "enum": ["PASS", "HOLD", "EXCLUDED"] },
-        "geography": { "enum": ["PASS", "HOLD", "EXCLUDED"] },
-        "habitat": { "enum": ["PASS", "HOLD", "EXCLUDED"] },
-        "dietInteraction": { "enum": ["PASS", "HOLD", "EXCLUDED"] },
-        "gameplayAbstraction": { "enum": ["PASS", "HOLD", "EXCLUDED"] },
+        "gateStatus": { "enum": ["APPROVED", "HOLD", "REJECTED"] },
+        "playerVisibility": { "enum": ["PUBLIC_SPECIES", "PUBLIC_FUNCTIONAL_GROUP", "RESEARCHER_ONLY", "HIDDEN"] },
+        "taxonomy": { "enum": ["APPROVED", "HOLD", "REJECTED"] },
+        "geography": { "enum": ["APPROVED", "HOLD", "REJECTED"] },
+        "habitat": { "enum": ["APPROVED", "HOLD", "REJECTED"] },
+        "dietInteraction": { "enum": ["APPROVED", "HOLD", "REJECTED"] },
+        "gameplayAbstraction": { "enum": ["APPROVED", "HOLD", "REJECTED"] },
+        "approvedClaimIds": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/claimId" } },
+        "blockedClaimIds": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/claimId" } },
+        "proxyPolicy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["allowedUse", "publicLabel", "prohibitedPresentation"],
+          "properties": {
+            "allowedUse": { "const": "FUNCTIONAL_GROUP_PROXY_ONLY" },
+            "publicLabel": { "type": "string", "minLength": 1 },
+            "prohibitedPresentation": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "enum": ["SCIENTIFIC_NAME", "SPECIES_LEVEL_FACT", "LOW_CONFIDENCE_FACT"] }
+            }
+          }
+        },
         "decision": { "type": "string", "minLength": 1 }
       }
     },
     "taxon": {
       "type": "object",
-      "required": ["id", "acceptedName", "authority", "rank", "acceptedStatus", "kingdom", "phylum", "class", "order", "family", "commonNames", "nameHistory", "nameHistoryScope", "sourceIds", "claimIds", "scienceGate"],
+      "additionalProperties": false,
+      "required": ["id", "acceptedScientificName", "authority", "rank", "acceptedStatus", "kingdom", "phylum", "class", "order", "family", "commonNames", "nameHistory", "nameHistoryScope", "sourceIds", "claimIds", "scienceGate"],
       "properties": {
-        "id": { "type": "string", "minLength": 1 },
-        "acceptedName": { "type": "string", "minLength": 1 },
+        "id": { "$ref": "#/$defs/canonicalId" },
+        "acceptedScientificName": { "type": "string", "minLength": 1 },
         "authority": { "type": "string", "minLength": 1 },
         "rank": { "const": "species" },
         "acceptedStatus": { "enum": ["ACCEPTED", "DISPUTED_APPLICATION"] },
@@ -83,6 +102,46 @@
         "sourceIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/sourceId" } },
         "claimIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/claimId" } },
         "scienceGate": { "$ref": "#/$defs/scienceGate" }
+      }
+    },
+    "functionalGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "rank", "internalLabel", "memberTaxonIds", "sourceIds", "claimIds", "scienceGate"],
+      "properties": {
+        "id": { "$ref": "#/$defs/canonicalId" },
+        "rank": { "const": "functional_group" },
+        "internalLabel": { "type": "string", "minLength": 1 },
+        "memberTaxonIds": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/canonicalId" } },
+        "sourceIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/sourceId" } },
+        "claimIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/claimId" } },
+        "scienceGate": { "$ref": "#/$defs/scienceGate" }
+      }
+    },
+    "interactionModelNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "description"],
+      "properties": {
+        "id": { "$ref": "#/$defs/canonicalId" },
+        "kind": { "enum": ["ENVIRONMENTAL_FACTOR", "MODEL_INDEX"] },
+        "description": { "type": "string", "minLength": 1 }
+      }
+    },
+    "scientificInteraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "actorId", "type", "targetId", "evidence", "confidence", "claimIds", "modelDirection", "abstraction"],
+      "properties": {
+        "id": { "$ref": "#/$defs/canonicalId" },
+        "actorId": { "$ref": "#/$defs/canonicalId" },
+        "type": { "type": "string", "minLength": 1 },
+        "targetId": { "$ref": "#/$defs/canonicalId" },
+        "evidence": { "type": "string", "minLength": 1 },
+        "confidence": { "$ref": "#/$defs/scientificConfidence" },
+        "claimIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/claimId" } },
+        "modelDirection": { "type": "string", "minLength": 1 },
+        "abstraction": { "type": "string", "minLength": 1 }
       }
     }
   }

@@ -40,7 +40,7 @@ flowchart TD
   WP05["WP-05 Game protocol"]
   WP06["WP-06 UI system"]
   WP07["WP-07 Audio system"]
-  WP08["WP-08 Experiment API + persistence"]
+  WP08["WP-08 Experiment API"]
   WP09["WP-09 Authoritative room + projections"]
   WP10["WP-10 Web session adapter"]
   WP11["WP-11 Phaser visual prototype"]
@@ -93,7 +93,7 @@ flowchart TD
 - 建议：**`sol-xhigh`**
 - Depends on：WP-01
 - Owned paths：`packages/simulation-core/**`
-- 交付：domain IDs/state、`createSimulation`、16-stage resolver shell、fixed-point utilities、keyed `DeterministicRng`、domain event IDs/hash、checkpoint schema
+- 交付：domain IDs/state、`createSimulation`、16-stage resolver shell、fixed-point utilities、keyed `DeterministicRng`、domain event IDs/hash
 - 初始规则：只实现能让最小 fixture 从 day N 推进至 N+1 的 environment/population 骨架，不实现五物种完整平衡
 - 验证：RNG/key fixture、duplicate RandomKey rejection、canonical ordering、同输入重复 hash、插入无关 draw 不扰动既有 draw、非法数值/invariant failure；不测 React/network
 
@@ -101,7 +101,7 @@ flowchart TD
 
 - 建议：**`sol-xhigh`**
 - Depends on：WP-01
-- Owned paths：`packages/science-data/src/schemas/**`、`packages/science-data/src/validation/**`、该包 tests/exports
+- Owned paths：`packages/science-data/schema/**`、`packages/science-data/validate.mjs`、该包后续 tests/exports
 - 交付：source/taxonomy/claim/gate Zod schemas、cross-reference validator、player visibility policy、diagnostics
 - 强制 case：`organism.jp-paddy.chironomid-proxy` 对应 gate 为 `HOLD + PUBLIC_FUNCTIONAL_GROUP`，只允许 Study 01 功能群代理；player 输出禁止 scientific name、LOW 种级 claim
 - 验证：APPROVED/HOLD/REJECTED 表驱动负向测试、missing source/taxonomy、stable diagnostic ordering
@@ -144,15 +144,15 @@ flowchart TD
 - 禁止：room/protocol imports、领域推断、实际 Study cue mapping
 - 验证：fake AudioContext 生命周期、一次 unlock、loop cleanup、mute/reduced sensory settings
 
-### WP-08 — Experiment API and checkpoint persistence
+### WP-08 — Experiment API
 
 - 建议：**`sol-xhigh`**
 - Depends on：WP-04、WP-05
-- Owned paths：`apps/server/src/http/**`、`apps/server/src/persistence/**`、对应 tests
+- Owned paths：`apps/server/src/http/**`、`apps/server/src/live-registry/**`、对应 tests
 - composition root：不修改 `app.config.ts`，导出 register/factory 给 WP-15
-- 交付：create/invite/resume reservation endpoints、capability generation/hash、PostgreSQL repository、atomic exact-version checkpoint load/save、health/readiness handlers
-- 禁止：账号、公开 room list、migration/old save reader、room gameplay handlers
-- 验证：HTTP contract、rate limit、token redaction、transaction rollback、四维 version/hash mismatch
+- 交付：create/invite reservation endpoints、进程内 invite-to-room lookup、capability generation、三维 `protocolVersion/engineContractVersion/contentHash` 精确校验、health/readiness handlers
+- 禁止：账号、公开 room list、数据库、checkpoint/resume、room gameplay handlers
+- 验证：HTTP contract、rate limit、token redaction、过期/并发 reservation、三维 version/hash mismatch
 
 ### WP-09 — Authoritative room and projections
 
@@ -160,7 +160,7 @@ flowchart TD
 - Depends on：WP-02、WP-05、WP-08
 - Owned paths：`apps/server/src/rooms/**`、`apps/server/src/application/**`、`apps/server/src/projections/**`、对应 tests
 - composition root：导出 room definition，不修改 `app.config.ts`
-- 交付：phase machine、role/seat policy、command dedupe/revision/capacity、atomic resolveDay、public/private projectors、reconnect 120s、checkpoint hook
+- 交付：phase machine、role/seat policy、command dedupe/revision/capacity、atomic resolveDay、public/private projectors、reconnect 120s、final-leave termination
 - 强制：full state server-only；HOLD proxy 不可通过 error/playback/private report 泄漏种级信息
 - 验证：lifecycle table、concurrent role/advance、duplicate/stale command、real encoded view leakage、drop/reconnect/timeout、resolve failure rollback
 
@@ -196,7 +196,7 @@ flowchart TD
 
 - 建议：**`sol-xhigh`**
 - Depends on：WP-03、WP-04 和 Science Gate reviewer 输出
-- Owned paths：`packages/science-data/src/data/**`、`packages/game-content/src/content/**`
+- Owned paths：`packages/science-data/{taxonomy,geography,habitat,diet,interactions,evidence}/**`、`packages/game-content/src/{manifest.json,types.ts,organisms/**,evidence/**}`
 - 交付：Study 01、五个 gameplay slots、四环境变量、最小 interactions/observations/outcomes、完整 evidence/model/abstraction chain
 - 强制：摇蚊只用功能群代理 content ID、HOLD/allowlist/visibility policy；不得先批量造未审核 species definitions
 - 验证：content compile、gate report、bundle hash、人工 scientific review；平衡只跑短 deterministic scenario，不做大规模 Monte Carlo
@@ -216,7 +216,7 @@ flowchart TD
 - Depends on：WP-09、WP-13、WP-14
 - Owned paths：`apps/server/src/app.config.ts`、`apps/server/src/index.ts`、`tests/integration/**`
 - 交付：完整 create → invite → role → observe → hypothesize → intervene → advance → watch → reflect → outcome；server/web 同版本启动
-- 验证：两个浏览器 smoke、一次网络 drop/reconnect、一次 save/resume、cross-role leakage、deterministic state hash；只补真实 regression test
+- 验证：两个浏览器 smoke、一次 120 秒内网络 drop/reconnect、一次超时终止、cross-role leakage、deterministic state hash；只补真实 regression test
 - Product gate：两名真人试玩验证“需要交流”“愿意再推进一天”“出现原来如此”；失败则回到规则/观察设计，不扩 roster
 
 ### WP-16 — MVP deployment baseline
@@ -224,9 +224,9 @@ flowchart TD
 - 建议：**`terra-max`**
 - Depends on：WP-15
 - Owned paths：部署/容器/CI 配置的专属目录和运维文档
-- 交付：Node 24 LTS server artifact、static web artifact、TLS/WSS reverse proxy config、PostgreSQL env、health/readiness、graceful drain/checkpoint、secret redaction
-- 禁止：Redis/多区域/auto-scaling、WebTransport、公共 auth、save migration
-- 验证：production build、container startup、websocket upgrade、SIGTERM drain、fresh DB schema；不做无需求的负载矩阵
+- 交付：Node 24 LTS server artifact、static web artifact、TLS/WSS reverse proxy config、health/readiness、graceful room drain、secret redaction
+- 禁止：数据库、Redis/多区域/auto-scaling、WebTransport、公共 auth、durable save/resume
+- 验证：production build、container startup、websocket upgrade、SIGTERM drain；不做无需求的负载矩阵
 
 ## 4. 可并行批次
 
@@ -252,6 +252,7 @@ Batch 不是日历承诺。依赖未满足不得用 stub contract 绕过；可�
 - public lobby/matchmaking/ranking/payment/community；
 - Redis Presence、多进程 driver、多区域 routing；
 - P2P、LAN、host-as-server、WebTransport；
+- durable checkpoint/save/resume、PostgreSQL persistence；
 - save upgrader、protocol fallback、content alias；
 - 全 roster、三个 Studies、通用 mod/script engine；
 - 大规模 UI unit tests、coverage gate、跨平台 E2E matrix。

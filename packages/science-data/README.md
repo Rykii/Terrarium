@@ -10,7 +10,7 @@ This package is the machine-readable evidence layer for the five-slot vertical s
 - `schema/types.ts` and `schema/science-data.schema.json` document the local contract.
 - Gameplay values live only under `packages/game-content`; scientific data never carries balancing coefficients.
 
-`LOW` claims and claims with `playerFactEligible: false` are research notes, not player facts. A taxon on `HOLD` cannot appear as a named species in game content. A functional proxy may occupy the roster slot only when it has a distinct ID, no scientific name, and an explicit link to the held candidate.
+`LOW` claims and claims with `playerFactEligible: false` are research notes, not player facts. A `HOLD + RESEARCHER_ONLY` taxon cannot appear as a named species in game content. The sole `HOLD + PUBLIC_FUNCTIONAL_GROUP` science subject may back `organism.jp-paddy.chironomid-proxy` only for its explicit Study allowlist; authored content omits the `scientificName` field entirely.
 
 ## Minimal validation
 
@@ -20,4 +20,4 @@ From the repository root, run:
 node packages/science-data/validate.mjs
 ```
 
-The validator checks JSON readability, unique IDs, complete source/claim references, all five Science Gates, layer coverage, exactly five game-content slots, proxy handling for the held chironomid candidate, and the ban on exposing `LOW`, ineligible or model-only claims as player facts. It deliberately does not make network requests; source freshness is a review workflow recorded by `reviewedAt`.
+The validator checks JSON readability, canonical IDs/enums, complete source/claim references, all five candidate-taxon Gates plus the functional-group Gate, the exact Study 01 five-slot manifest and product constants, proxy allowlisting, player-fact leakage, deprecated tokens, and product links into `docs/science`. It deliberately does not make network requests; source freshness is a review workflow recorded by `reviewedAt`.

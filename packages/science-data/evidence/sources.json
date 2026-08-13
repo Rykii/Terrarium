@@ -3,7 +3,7 @@
   "reviewedAt": "2026-08-13",
   "sources": [
     {
-      "id": "src-powo-oryza-sativa",
+      "id": "source.ref.powo-oryza-sativa",
       "kind": "AUTHORITY_DATABASE",
       "citation": "Royal Botanic Gardens, Kew. Plants of the World Online: Oryza sativa L.",
       "year": 2026,
@@ -13,7 +13,7 @@
       "notes": "Accepted-name, nomenclatural and global distribution authority for the rice taxon. The synonym list is extensive; the data package records only representative names needed for traceability."
     },
     {
-      "id": "src-wad-nephotettix-cincticeps",
+      "id": "source.ref.wad-nephotettix-cincticeps",
       "kind": "AUTHORITY_DATABASE",
       "citation": "World Auchenorrhyncha Database. Nephotettix cincticeps (Uhler, 1896).",
       "year": 2026,
@@ -23,7 +23,7 @@
       "notes": "Current nomenclature and detailed combination history."
     },
     {
-      "id": "src-oya-1980",
+      "id": "source.ref.oya-1980",
       "kind": "PRIMARY_RESEARCH",
       "citation": "Oya, S. (1980). Feeding Habits and Honeydew Components of the Green Rice Leafhopper, Nephotettix cincticeps Uhler. Applied Entomology and Zoology 15(4): 392-399.",
       "year": 1980,
@@ -34,7 +34,7 @@
       "notes": "Direct feeding observations on rice vascular tissues."
     },
     {
-      "id": "src-ishijima-et-al-2006",
+      "id": "source.ref.ishijima-et-al-2006",
       "kind": "PRIMARY_RESEARCH",
       "citation": "Ishijima, C., Taguchi, A., Takagi, M., Motobayashi, T., Nakai, M. & Kunimi, Y. (2006). Observational evidence that the diet of wolf spiders (Araneae: Lycosidae) in paddies temporarily depends on dipterous insects. Applied Entomology and Zoology 41(2): 195-200.",
       "year": 2006,
@@ -45,7 +45,7 @@
       "notes": "Direct field observation in Fuchu, Tokyo; strongest local evidence for the rice-leafhopper-spider-chironomid slice."
     },
     {
-      "id": "src-wsc-pardosa-pseudoannulata",
+      "id": "source.ref.wsc-pardosa-pseudoannulata",
       "kind": "AUTHORITY_DATABASE",
       "citation": "World Spider Catalog. Pardosa pseudoannulata (Bösenberg & Strand, 1906), LSID urn:lsid:nmbe.ch:spidersp:018875.",
       "year": 2026,
@@ -55,7 +55,7 @@
       "notes": "Accepted spider name, authority, synonymy history and country-level distribution."
     },
     {
-      "id": "src-shimada-et-al-2025",
+      "id": "source.ref.shimada-et-al-2025",
       "kind": "PRIMARY_TAXONOMY",
       "citation": "Shimada, T., Matsui, M. & Tanaka, K. (2025). Genetic and morphological variation analyses of Dryophytes japonicus with description of a new species from northeastern Japan. Zootaxa 5590(1): 61-84.",
       "year": 2025,
@@ -66,7 +66,7 @@
       "notes": "Original description of Dryophytes leopardus. Includes whole-genome SNP evidence, morphology, call, exact Kanto range and natural history."
     },
     {
-      "id": "src-asw-dryophytes-leopardus",
+      "id": "source.ref.asw-dryophytes-leopardus",
       "kind": "AUTHORITY_DATABASE",
       "citation": "Frost, D. R. Amphibian Species of the World: Dryophytes leopardus Shimada and Matsui, 2025.",
       "year": 2026,
@@ -76,7 +76,7 @@
       "notes": "Independent current amphibian nomenclatural catalogue."
     },
     {
-      "id": "src-eguchi-et-al-2025",
+      "id": "source.ref.eguchi-et-al-2025",
       "kind": "PRIMARY_RESEARCH",
       "citation": "Eguchi, S., Shimada, T. & Imamura, A. (2025). A study on feeding habits of five sympatric anuran species inhabiting Japanese traditional paddy fields. Izunuma-Uchinuma Wetland Researches 19: 85-99.",
       "year": 2025,
@@ -86,7 +86,7 @@
       "notes": "Direct stomach-content study. Prey were generally identified only to order, so it cannot support species-specific frog-prey edges."
     },
     {
-      "id": "src-gbif-chironomus-kiiensis",
+      "id": "source.ref.gbif-chironomus-kiiensis",
       "kind": "AGGREGATOR_DATABASE",
       "citation": "GBIF Backbone Taxonomy. Chironomus kiiensis Tokunaga, 1936.",
       "year": 2026,
@@ -96,7 +96,7 @@
       "notes": "Lists the name at species rank but does not resolve the conflicting molecular evidence or missing type-material problem. Not sufficient alone for the Science Gate."
     },
     {
-      "id": "src-pramual-et-al-2016",
+      "id": "source.ref.pramual-et-al-2016",
       "kind": "PRIMARY_TAXONOMY",
       "citation": "Pramual, P., Simwisat, K. & Martin, J. (2016). Identification and reassessment of the specific status of some tropical freshwater midges using DNA barcode data. Zootaxa 4072(1): 39-60.",
       "year": 2016,
@@ -107,7 +107,7 @@
       "notes": "Found most Japanese material labelled C. kiiensis close to C. striatipennis, with a separate minority cluster; demonstrates unresolved identification and hidden diversity."
     },
     {
-      "id": "src-martin-kiiensis-2025",
+      "id": "source.ref.martin-kiiensis-2025",
       "kind": "EXPERT_REVISION",
       "citation": "Martin, J. (2025). Oriental Chironomus: Chironomus kiiensis Tokunaga, 1936. Revised 4 December 2025.",
       "year": 2025,
@@ -117,7 +117,7 @@
       "notes": "Expert synthesis reversing an earlier synonym recommendation after sequence reanalysis, while explicitly retaining uncertainty because the type material location is unknown and multiple lineages use the name."
     },
     {
-      "id": "src-ikeshoji-et-al-1980",
+      "id": "source.ref.ikeshoji-et-al-1980",
       "kind": "PRIMARY_RESEARCH",
       "citation": "Ikeshoji, T., Iseki, A., Kadosawa, T. & Matsumoto, Y. (1980). Emergence of chironomid midges in four differently fertilized rice paddies. Medical Entomology and Zoology 31(3): 201-208.",
       "year": 1980,
@@ -128,7 +128,7 @@
       "notes": "Three-year field study roughly 50 km north of Tokyo. The paper spells the focal name 'Chironomus kiensis'; because later work exposes an identity complex, species-level reuse is LOW confidence. Family-level paddy and drainage results remain useful."
     },
     {
-      "id": "src-maeda-yano-1998",
+      "id": "source.ref.maeda-yano-1998",
       "kind": "PRIMARY_RESEARCH",
       "citation": "Maeda, M. & Yano, K. (1998). Biology of Chironomus kiiensis (Diptera: Chironomidae). Bulletin of the Faculty of Agriculture, Yamaguchi University 36: 31-48.",
       "year": 1998,
@@ -138,7 +138,7 @@
       "notes": "Historical biological observations from western Japan. Species-level transfer is LOW because the studied population cannot now be confidently tied to the name-bearing type."
     },
     {
-      "id": "src-ishii-et-al-1995",
+      "id": "source.ref.ishii-et-al-1995",
       "kind": "PRIMARY_RESEARCH",
       "citation": "Ishii, T., Ohba, M. & Kondo, S. (1995). Comparative susceptibility of chironomid larvae to Bacillus thuringiensis serovar israelensis with special reference to altered susceptibility due to food difference. Journal of Applied Entomology 119: 123-125.",
       "year": 1995,
@@ -149,7 +149,7 @@
       "notes": "Calls larvae identified as C. kiiensis detritus-feeding. Retained only as LOW identity-bound evidence."
     },
     {
-      "id": "src-osawa-et-al-2026",
+      "id": "source.ref.osawa-et-al-2026",
       "kind": "PRIMARY_RESEARCH",
       "citation": "Osawa, T., Sato, N. & Nagaoka, H. (2026). Landscape Structure and Breeding Site Conditions Shape the Urban Distribution of Two Frog Species. Ecology and Evolution 16(1).",
       "year": 2026,

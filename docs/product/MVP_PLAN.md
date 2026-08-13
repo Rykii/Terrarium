@@ -24,7 +24,7 @@
 - 恰好一个环境观察员和一个生物观察员。
 - 两套私有观察、两套干预能力、每人每天 2 Intervention Capacity。
 - 共享 Notebook 的 Species、Observations、Hypotheses、Evidence、Relationships、Sources。
-- 五个内容位，其中 `proxy.jp_paddy_chironomid` 仅为 HOLD 的日本水田摇蚊功能群代理。
+- 五个内容位，其中 `organism.jp-paddy.chironomid-proxy` 仅为 HOLD 的水田摇蚊功能群。
 - 普通与减少动态 Watch、环境声景、UI/system 声、全静音等价通道。
 - Stable / Recovering / Declining / Collapsed / Inconclusive Outcome。
 - 键盘核心流、200% 缩放、语义 Canvas 网格、功能事件文字摘要。
@@ -127,7 +127,7 @@ Exit gate：
 
 交付：
 
-- 90 秒重连、Watch 事件边界恢复、Resolve idempotent retry。
+- 120 秒重连、Watch 事件边界恢复、Resolve idempotent retry。
 - 全部加载/空/未知/断线/失败状态与文案。
 - 键盘核心流、Canvas DOM 语义层、live regions、200% 缩放。
 - 完整 P0 动画/音频、mix、captions、settings、实机性能修正。
@@ -175,7 +175,7 @@ Exit gate：
 
 当前强制决策：
 
-- `proxy.jp_paddy_chironomid`：`gateStatus=HOLD`，`playerVisibility=functional_group_only`。
+- `organism.jp-paddy.chironomid-proxy`：唯一组合为 `HOLD + PUBLIC_FUNCTIONAL_GROUP`，并只 allowlist `study.jp-paddy.living-paddy`。
 - 原方案摇蚊候选学名不是正式 accepted roster，不能用于玩家 UI、资产 identity、种级关系、种级声音或 alt text。
 - 其他四个 species 内容位在相应 Gate 完成前均视为制作阻塞，不能从本产品文档推导科学细节。
 

@@ -20,7 +20,7 @@ Vertical Slice 的听觉印象应当是：近处有浅水和叶片，远处有�
 - 声景由环境床、局部自然层、生物事件、UI 和系统状态五个 bus 构成。
 - 玩家不听声音也能完整观察、干预、推进、理解 Evidence 和 Outcome。
 - 生物声音只有在物种/功能群、地区、季节与行为均通过 Science Gate 和许可审核后才能使用。
-- `proxy.jp_paddy_chironomid` 不使用可暗示某个候选 species 的录音；只能使用经批准的非诊断性功能群活动纹理，或保持无专属声。
+- `organism.jp-paddy.chironomid-proxy` 不使用可暗示某个候选 species 的录音；只能使用经批准的非诊断性功能群活动纹理，或保持无专属声。
 - 不把远处通用虫声归因给五个内容位中的任何一个。
 
 ## 3. 声音分层
@@ -147,8 +147,8 @@ reviewedBy / reviewedDate
 
 规则：
 
-- `APPROVED + species` 才可把 cue 归因并命名为该 species。
-- `HOLD + functional_group_only` 不得使用候选种的种级录音、文件名、metadata、caption 或玩家文案。
+- `APPROVED + PUBLIC_SPECIES` 才可把 cue 归因并命名为该 species。
+- `HOLD + PUBLIC_FUNCTIONAL_GROUP` 不得使用候选种的种级录音、文件名、metadata、caption 或玩家文案。
 - LOW/GAMEPLAY_ONLY 的声音不写成“真实叫声”；若仅为交互拟音，manifest 必须标 `designed_cue`。
 - 不确定是否来自目标物种/地区/季节的田野录音不进入构建。
 - 捕食、死亡与应激用环境细节和动画表达，不制作尖叫、咬击或战斗冲击声。
@@ -157,11 +157,11 @@ reviewedBy / reviewedDate
 
 | contentId | 默认策略 | 启用条件 |
 | --- | --- | --- |
-| `species.oryza_sativa` | 归入植被环境 stem，不做“物种声音” | 环境资产审核 |
-| `species.nephotettix_cincticeps` | 默认无专属 cue | 只有行为、可听性与录音均获批时启用 |
-| `proxy.jp_paddy_chironomid` | 无种级 cue；可选非诊断性极弱活动纹理 | 仅功能群级审核通过，且不被玩家解释为种级识别 |
-| `species.pardosa_pseudoannulata` | 默认无专属 cue | 若只需移动拟音，标 `designed_cue`，不可宣称自然发声 |
-| `species.dryophytes_leopardus` | 资产清单预留但默认阻塞 | taxonomy、行为、地区/季节录音和许可全部 APPROVED |
+| `organism.jp-paddy.rice` | 归入植被环境 stem，不做“物种声音” | 环境资产审核 |
+| `organism.jp-paddy.leafhopper` | 默认无专属 cue | 只有行为、可听性与录音均获批时启用 |
+| `organism.jp-paddy.chironomid-proxy` | 无种级 cue；可选非诊断性极弱活动纹理 | 仅功能群级审核通过，且不被玩家解释为种级识别 |
+| `organism.jp-paddy.spider` | 默认无专属 cue | 若只需移动拟音，标 `designed_cue`，不可宣称自然发声 |
+| `organism.jp-paddy.frog` | 资产清单预留但默认阻塞 | taxonomy、行为、地区/季节录音和许可全部 APPROVED |
 
 宁可安静，也不以相近物种或通用素材冒充。
 
@@ -210,7 +210,7 @@ reviewedBy / reviewedDate
 - [ ] 双端 Watch 音画事件顺序一致，断线恢复从事件边界继续且不叠播。
 - [ ] 每个音频资产都有 manifest ID、来源/许可、制作分类、响度数据和审核记录。
 - [ ] 未通过物种级 Gate 的 cue 不归因给 species；不以相近物种素材代替。
-- [ ] `proxy.jp_paddy_chironomid` 无候选种学名、种级录音/metadata 或种级音声断言。
+- [ ] `organism.jp-paddy.chironomid-proxy` 无候选种学名、种级录音/metadata 或种级音声断言。
 - [ ] 设置支持总量、环境、生物、UI/系统与文字提示，并遵守浏览器自动播放限制。
 
 ## 11. 关联文档

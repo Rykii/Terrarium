@@ -2,46 +2,46 @@
   "schemaVersion": 1,
   "habitats": [
     {
-      "taxonId": "oryza-sativa",
+      "taxonId": "taxon.jp.oryza-sativa",
       "uses": ["cultivated rice stand", "irrigated shallow-water paddy"],
       "dependency": "Managed planting and irrigation define its occurrence in this slice.",
       "confidence": "HIGH",
-      "claimIds": ["claim-rice-paddy-habitat"]
+      "claimIds": ["claim.science.rice-paddy-habitat"]
     },
     {
-      "taxonId": "nephotettix-cincticeps",
+      "taxonId": "taxon.jp.nephotettix-cincticeps",
       "uses": ["rice plants"],
       "dependency": "Rice vascular tissue is the directly supported food and plant substrate.",
       "confidence": "HIGH",
-      "claimIds": ["claim-leafhopper-kanto-paddy", "claim-leafhopper-feeds-rice"]
+      "claimIds": ["claim.science.leafhopper-kanto-paddy", "claim.science.leafhopper-feeds-rice"]
     },
     {
-      "taxonId": "chironomus-kiiensis",
+      "taxonId": "taxon.jp.chironomus-kiiensis",
       "uses": ["historically reported from rice paddies"],
       "dependency": "Species assignment is unresolved; no species-level Kanto habitat fact is publishable.",
       "confidence": "LOW",
-      "claimIds": ["claim-midge-kanto-historical-record"]
+      "claimIds": ["claim.science.midge-kanto-historical-record"]
     },
     {
-      "functionalGroupId": "paddy-chironomid-guild",
+      "functionalGroupId": "taxon.jp-paddy.chironomid-guild",
       "uses": ["flooded paddy habitat", "adult emergence above the paddy"],
       "dependency": "Aquatic immature stages require retained water; field abundance declined with mid-season drainage.",
       "confidence": "HIGH",
-      "claimIds": ["claim-midge-paddy-functional-group"]
+      "claimIds": ["claim.science.midge-paddy-functional-group"]
     },
     {
-      "taxonId": "pardosa-pseudoannulata",
+      "taxonId": "taxon.jp.pardosa-pseudoannulata",
       "uses": ["rice paddy", "base of rice tillers"],
       "dependency": "Ground-level rice-stand structure provides the directly observed local microhabitat.",
       "confidence": "HIGH",
-      "claimIds": ["claim-spider-japan-kanto-paddy", "claim-spider-microhabitat"]
+      "claimIds": ["claim.science.spider-japan-kanto-paddy", "claim.science.spider-microhabitat"]
     },
     {
-      "taxonId": "dryophytes-leopardus",
+      "taxonId": "taxon.jp.dryophytes-leopardus",
       "uses": ["rice paddy", "pond", "ditch", "wetland", "garden", "forest"],
       "dependency": "Still water supports breeding; paddy water retention and surrounding forest are supported habitat correlates in Kanto surveys.",
       "confidence": "HIGH",
-      "claimIds": ["claim-frog-habitat-breeding", "claim-frog-water-retention"]
+      "claimIds": ["claim.science.frog-habitat-breeding", "claim.science.frog-water-retention"]
     }
   ]
 }

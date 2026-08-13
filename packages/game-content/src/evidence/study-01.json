@@ -1,35 +1,40 @@
 {
   "schemaVersion": 1,
-  "id": "study-01-a-living-paddy-evidence",
+  "id": "evidence.study01.model-mappings",
+  "studyId": "study.jp-paddy.living-paddy",
   "researchQuestion": "Can this miniature paddy ecosystem remain stable under limited intervention?",
   "mappings": [
     {
-      "id": "map-rice-leafhopper",
-      "evidenceClaimIds": ["claim-leafhopper-feeds-rice"],
+      "id": "abstraction.study01.rice-leafhopper",
+      "evidenceClaimIds": ["claim.science.leafhopper-feeds-rice"],
+      "evidence": "Direct feeding evidence establishes that the leafhopper uses rice vascular tissue.",
       "model": "Aggregate leafhopper pressure decreases rice condition.",
       "abstraction": "Daily pressure replaces continuous individual feeding.",
       "confidence": "HIGH",
       "parameterClass": "GAMEPLAY_ONLY"
     },
     {
-      "id": "map-spider-leafhopper",
-      "evidenceClaimIds": ["claim-spider-eats-leafhopper"],
+      "id": "abstraction.study01.spider-leafhopper",
+      "evidenceClaimIds": ["claim.science.spider-eats-leafhopper"],
+      "evidence": "Direct Kanto field evidence records Pardosa pseudoannulata preying on the leafhopper.",
       "model": "A spider population can remove nearby leafhopper population units.",
       "abstraction": "One-hex daily encounters and removal caps are invented study parameters.",
       "confidence": "HIGH",
       "parameterClass": "GAMEPLAY_ONLY"
     },
     {
-      "id": "map-water-chironomid-spider",
-      "evidenceClaimIds": ["claim-midge-paddy-functional-group", "claim-spider-eats-chironomids", "claim-model-chironomid-spider-subsidy"],
+      "id": "abstraction.study01.water-chironomid-spider",
+      "evidenceClaimIds": ["claim.science.midge-paddy-functional-group", "claim.science.spider-eats-chironomids", "claim.science.model-chironomid-spider-subsidy"],
+      "evidence": "Community-level paddy evidence and family-level spider diet evidence support only a functional-group prey-subsidy direction.",
       "model": "Retained shallow water supports a paddy-chironomid guild whose emergence contributes to spider food availability.",
-      "abstraction": "The guild is not Chironomus kiiensis; emergence and food conversion values are invented.",
+      "abstraction": "The guild has no species identity; emergence and food conversion values are invented.",
       "confidence": "MEDIUM",
       "parameterClass": "GAMEPLAY_ONLY"
     },
     {
-      "id": "map-water-vegetation-frog",
-      "evidenceClaimIds": ["claim-frog-habitat-breeding", "claim-frog-water-retention", "claim-model-frog-prey-index"],
+      "id": "abstraction.study01.water-vegetation-frog",
+      "evidenceClaimIds": ["claim.science.frog-habitat-breeding", "claim.science.frog-water-retention", "claim.science.model-frog-prey-index"],
+      "evidence": "Natural-history and Kanto field evidence support still-water habitat use; diet evidence supports only a broad arthropod category.",
       "model": "Retained still water, vegetated edge and a broad arthropod index determine modeled frog habitat condition.",
       "abstraction": "Weighted suitability and three-day delayed stress are invented. No roster-species prey edge is implied.",
       "confidence": "HIGH",
@@ -38,14 +43,14 @@
   ],
   "excludedAssertions": [
     {
-      "assertion": "The Kanto paddy midge in the game is Chironomus kiiensis.",
+      "assertion": "The Kanto paddy midge in the game is the held candidate species.",
       "reason": "Taxon application is unresolved and the Kanto historical record cannot be tied securely to the name-bearing taxon.",
-      "claimIds": ["claim-midge-identity-unresolved", "claim-midge-kanto-historical-record"]
+      "claimIds": ["claim.science.midge-identity-unresolved", "claim.science.midge-kanto-historical-record"]
     },
     {
       "assertion": "Dryophytes leopardus specifically eats any of the other four roster entries.",
       "reason": "Available direct stomach evidence is predominantly order-level.",
-      "claimIds": ["claim-frog-no-species-prey-edge"]
+      "claimIds": ["claim.science.frog-no-species-prey-edge"]
     }
   ]
 }

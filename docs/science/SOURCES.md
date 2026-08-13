@@ -21,7 +21,7 @@
 
 ### SRC-01 — 水稻 accepted name
 
-- ID：`src-powo-oryza-sativa`
+- ID：`source.ref.powo-oryza-sativa`
 - 来源：[Kew Plants of the World Online — Oryza sativa L.](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:316812-2)
 - 类型：权威植物分类数据库
 - Access / review：2026-08-13 / 2026-08-13
@@ -30,7 +30,7 @@
 
 ### SRC-02 — 黑尾叶蝉 nomenclature
 
-- ID：`src-wad-nephotettix-cincticeps`
+- ID：`source.ref.wad-nephotettix-cincticeps`
 - 来源：[World Auchenorrhyncha Database — Nephotettix cincticeps](https://hoppers.speciesfile.org/otus/23343)
 - 类型：专类权威数据库
 - Access / review：2026-08-13 / 2026-08-13
@@ -39,7 +39,7 @@
 
 ### SRC-03 — 黑尾叶蝉取食水稻
 
-- ID：`src-oya-1980`
+- ID：`source.ref.oya-1980`
 - 来源：[Oya 1980, DOI 10.1303/aez.15.392](https://doi.org/10.1303/aez.15.392)
 - 类型：同行评审原始研究
 - Access / review：2026-08-13 / 2026-08-13
@@ -49,7 +49,7 @@
 
 ### SRC-04 — 东京水田蜘蛛食性与共同出现
 
-- ID：`src-ishijima-et-al-2006`
+- ID：`source.ref.ishijima-et-al-2006`
 - 来源：[Ishijima et al. 2006, DOI 10.1303/aez.2006.195](https://doi.org/10.1303/aez.2006.195)
 - 类型：同行评审原始田间研究
 - Access / review：2026-08-13 / 2026-08-13
@@ -60,7 +60,7 @@
 
 ### SRC-05 — 拟环纹豹蛛 accepted name
 
-- ID：`src-wsc-pardosa-pseudoannulata`
+- ID：`source.ref.wsc-pardosa-pseudoannulata`
 - 来源：[World Spider Catalog LSID entry](https://wsc.nmbe.ch/lsid/urn:lsid:nmbe.ch:spidersp:018875)
 - 类型：蜘蛛专类权威目录
 - Access / review：2026-08-13 / 2026-08-13
@@ -69,7 +69,7 @@
 
 ### SRC-06 — 东日本树蛙 2025 原始描述
 
-- ID：`src-shimada-et-al-2025`
+- ID：`source.ref.shimada-et-al-2025`
 - 来源：[Shimada, Matsui & Tanaka 2025, DOI 10.11646/zootaxa.5590.1.3](https://doi.org/10.11646/zootaxa.5590.1.3)
 - 类型：同行评审分类原始描述
 - Access / review：2026-08-13 / 2026-08-13
@@ -79,7 +79,7 @@
 
 ### SRC-07 — 东日本树蛙当前目录状态
 
-- ID：`src-asw-dryophytes-leopardus`
+- ID：`source.ref.asw-dryophytes-leopardus`
 - 来源：[Amphibian Species of the World — Dryophytes leopardus](https://amphibiansoftheworld.amnh.org/Amphibia/Anura/Hylidae/Dryophytes/Dryophytes-leopardus)
 - 类型：两栖类权威目录
 - Access / review：2026-08-13 / 2026-08-13
@@ -88,7 +88,7 @@
 
 ### SRC-08 — 东日本树蛙水田食性
 
-- ID：`src-eguchi-et-al-2025`
+- ID：`source.ref.eguchi-et-al-2025`
 - 来源：[Eguchi, Shimada & Imamura 2025 — J-STAGE](https://www.jstage.jst.go.jp/article/izu/19/0/19_85/_article/-char/en)
 - 类型：同行评审原始田间研究
 - Access / review：2026-08-13 / 2026-08-13
@@ -99,7 +99,7 @@
 
 ### SRC-09 — `Chironomus kiiensis` 聚合目录状态
 
-- ID：`src-gbif-chironomus-kiiensis`
+- ID：`source.ref.gbif-chironomus-kiiensis`
 - 来源：[GBIF Backbone Taxonomy — Chironomus kiiensis](https://www.gbif.org/species/1448275)
 - 类型：聚合分类数据库
 - Access / review：2026-08-13 / 2026-08-13
@@ -108,7 +108,7 @@
 
 ### SRC-10 — 摇蚊条形码 reassessment
 
-- ID：`src-pramual-et-al-2016`
+- ID：`source.ref.pramual-et-al-2016`
 - 来源：[Pramual, Simwisat & Martin 2016, DOI 10.11646/zootaxa.4072.1.2](https://doi.org/10.11646/zootaxa.4072.1.2)
 - 类型：同行评审分类研究
 - Access / review：2026-08-13 / 2026-08-13
@@ -118,7 +118,7 @@
 
 ### SRC-11 — `Chironomus kiiensis` 2025 专家修订
 
-- ID：`src-martin-kiiensis-2025`
+- ID：`source.ref.martin-kiiensis-2025`
 - 来源：[Martin — Oriental Chironomus: C. kiiensis](https://www.chironomidae.net/Martin/SEAChironfile/SEAkiien.htm)
 - 类型：专家持续修订资料（2025-12-04 revision）
 - Access / review：2026-08-13 / 2026-08-13
@@ -128,7 +128,7 @@
 
 ### SRC-12 — 关东水田摇蚊群落与排水
 
-- ID：`src-ikeshoji-et-al-1980`
+- ID：`source.ref.ikeshoji-et-al-1980`
 - 来源：[Ikeshoji et al. 1980, DOI 10.7601/mez.31.201](https://doi.org/10.7601/mez.31.201)
 - 类型：三年原始田间研究
 - Access / review：2026-08-13 / 2026-08-13
@@ -138,7 +138,7 @@
 
 ### SRC-13 — 历史 `C. kiiensis` 生物学
 
-- ID：`src-maeda-yano-1998`
+- ID：`source.ref.maeda-yano-1998`
 - 来源：[Yamaguchi University Repository — Biology of Chironomus kiiensis](https://petit.lib.yamaguchi-u.ac.jp/14627)
 - 类型：大学学报原始研究
 - Access / review：2026-08-13 / 2026-08-13
@@ -147,7 +147,7 @@
 
 ### SRC-14 — 历史 `C. kiiensis` detritus feeding 标签
 
-- ID：`src-ishii-et-al-1995`
+- ID：`source.ref.ishii-et-al-1995`
 - 来源：[Ishii, Ohba & Kondo 1995, DOI 10.1111/j.1439-0418.1995.tb01256.x](https://doi.org/10.1111/j.1439-0418.1995.tb01256.x)
 - 类型：同行评审实验研究
 - Access / review：2026-08-13 / 2026-08-13
@@ -156,7 +156,7 @@
 
 ### SRC-15 — 关东树蛙水田保水与景观关联
 
-- ID：`src-osawa-et-al-2026`
+- ID：`source.ref.osawa-et-al-2026`
 - 来源：[Osawa, Sato & Nagaoka 2026, DOI 10.1002/ece3.72845](https://doi.org/10.1002/ece3.72845)
 - 类型：同行评审原始田间研究
 - Access / review：2026-08-13 / 2026-08-13

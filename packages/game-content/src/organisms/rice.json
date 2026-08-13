@@ -1,21 +1,19 @@
 {
   "schemaVersion": 1,
-  "id": "oryza-sativa",
-  "rosterSlot": "rice",
-  "contentStatus": "SCIENCE_GATE_PASS",
-  "scientificName": "Oryza sativa",
-  "names": { "zh-Hans": "水稻", "ja": "イネ", "en": "rice" },
+  "contentId": "organism.jp-paddy.rice",
+  "rosterSlotId": "slot.jp-paddy.rice",
+  "entityKind": "species",
+  "scienceSubjectId": "taxon.jp.oryza-sativa",
   "science": {
-    "claimIds": ["claim-rice-taxonomy", "claim-rice-japan-kanto", "claim-rice-paddy-habitat", "claim-model-rice-producer", "claim-leafhopper-feeds-rice"],
+    "claimIds": ["claim.science.rice-taxonomy", "claim.science.rice-japan-kanto", "claim.science.rice-paddy-habitat", "claim.science.model-rice-producer", "claim.science.leafhopper-feeds-rice"],
     "playerFacts": [
-      { "text": "本生态箱中的水稻是浅水灌溉水田的主要生产者与结构植物。", "claimIds": ["claim-rice-paddy-habitat"] },
-      { "text": "黑尾叶蝉会用口针取食水稻的韧皮部和木质部汁液。", "claimIds": ["claim-leafhopper-feeds-rice"] }
+      { "text": "本生态箱中的水稻是浅水灌溉水田的主要生产者与结构植物。", "claimIds": ["claim.science.rice-paddy-habitat"] },
+      { "text": "黑尾叶蝉会用口针取食水稻的韧皮部和木质部汁液。", "claimIds": ["claim.science.leafhopper-feeds-rice"] }
     ],
     "limitations": ["品种差异、真实产量和农艺响应不在本模型范围内。"]
   },
   "gameplay": {
     "role": "PRODUCER_AND_HABITAT_STRUCTURE",
-    "modelEntity": "rice-patch",
     "parameters": {
       "initialPatchUnits": { "value": 24, "unit": "abstract patch units", "classification": "GAMEPLAY_ONLY", "rationale": "Provides a readable initial producer layer for a 10-15 minute study." },
       "dailyGrowth": { "value": 0.08, "unit": "condition per day", "classification": "GAMEPLAY_ONLY", "rationale": "Makes water and herbivory effects visible within the compressed study." },

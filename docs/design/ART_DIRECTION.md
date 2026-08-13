@@ -83,11 +83,11 @@ Vertical Slice 只有一套日间基础光 + 三种天气调制：晴薄云、�
 
 | contentId | 识别与造型重点 | 屏幕表现 | 科学限制 |
 | --- | --- | --- | --- |
-| `species.oryza_sativa` | 成簇叶片、株形和水田中的空间锚点；细节待 Visual Sheet 审核 | 环境主体，1× 视觉比例 | 识别特征从 APPROVED taxonomy/habitat 资料读取 |
-| `species.nephotettix_cincticeps` | 小型昆虫清晰轮廓；颜色/斑纹待审核 | 检查/Watch 中适度放大，群体用少量个体 + 活动纹理 | 不凭常识补斑纹、行为或关系 |
-| `proxy.jp_paddy_chironomid` | 非诊断性的功能群活动表现，不塑造成可识别的某一 accepted species | 微小活动纹理、少量功能群形态提示；卡片明确“功能群代理” | `gateStatus=HOLD`、`playerVisibility=functional_group_only`；禁止候选种学名、种级识别图和种级 alt text |
-| `species.pardosa_pseudoannulata` | 轮廓、足姿和运动节奏待科学 Visual Sheet | 单体清晰、运动克制，不做怪物化捕食演出 | 捕食对象和行为必须有 Ledger 支持/抽象标注 |
-| `species.dryophytes_leopardus` | 体形与识别特征待 taxonomy revision 审核 | 作为较大视觉锚点，仍不拟人化 | accepted/historical name 与特征不能写死在美术文件名或图中文字 |
+| `organism.jp-paddy.rice` | 成簇叶片、株形和水田中的空间锚点；细节待 Visual Sheet 审核 | 环境主体，1× 视觉比例 | 识别特征从 APPROVED taxonomy/habitat 资料读取 |
+| `organism.jp-paddy.leafhopper` | 小型昆虫清晰轮廓；颜色/斑纹待审核 | 检查/Watch 中适度放大，群体用少量个体 + 活动纹理 | 不凭常识补斑纹、行为或关系 |
+| `organism.jp-paddy.chironomid-proxy` | 非诊断性的功能群活动表现，不塑造成可识别的某一 accepted species | 微小活动纹理、少量功能群形态提示；卡片明确“功能群代理” | `gateStatus=HOLD`、`playerVisibility=PUBLIC_FUNCTIONAL_GROUP`；禁止候选种学名、种级识别图和种级 alt text |
+| `organism.jp-paddy.spider` | 轮廓、足姿和运动节奏待科学 Visual Sheet | 单体清晰、运动克制，不做怪物化捕食演出 | 捕食对象和行为必须有 Ledger 支持/抽象标注 |
+| `organism.jp-paddy.frog` | 体形与识别特征待 taxonomy revision 审核 | 作为较大视觉锚点，仍不拟人化 | accepted/historical name 与特征不能写死在美术文件名或图中文字 |
 
 ### 4.3 生物风格边界
 
@@ -297,7 +297,7 @@ Vertical Slice 只有一套日间基础光 + 三种天气调制：晴薄云、�
 - [ ] 生物和环境拥有规定最小动画集；普通和减少动态模式信息等价。
 - [ ] Watch 遵守 10–12 秒和 2–4 个焦点事件的节奏，不呈现战斗反馈。
 - [ ] 所有正式可见资产均有 manifest ID、来源/许可、科学状态和审核记录。
-- [ ] `proxy.jp_paddy_chironomid` 的插图、纹理、图中文字、alt text 与文件元数据均为功能群粒度。
+- [ ] `organism.jp-paddy.chironomid-proxy` 的插图、纹理、图中文字、alt text 与文件元数据均为功能群粒度。
 - [ ] 通过 [MVP_PLAN](../product/MVP_PLAN.md#8-vertical-slice-人工试玩-gate) 的视觉 Gate F 后才增加 roster。
 
 ## 13. 关联文档

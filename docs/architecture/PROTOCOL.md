@@ -13,13 +13,13 @@
 - 不协商最低版本、不降级、不双写旧字段。breaking change 增加版本并删除旧实现。
 - 所有会改状态的 command 必须有幂等 `commandId` 和 `expectedRevision`。
 - wire 使用稳定 ID、整数、枚举字符串和一维集合；禁止 `Date`、class method、任意 JSON blob、`NaN`/`Infinity`。
-- capability credential（invite、reconnect、resume）绝不进入 Colyseus synchronized state、日志或 error details。
+- capability credential（invite、reconnect）绝不进入 Colyseus synchronized state、日志或 error details。
 
 Colyseus 0.17 当前客户端包是 `@colyseus/sdk`，server 是 `colyseus`，schema 是 4.x；客户端只消费 `packages/game-protocol` 的 concrete schema classes。[TypeScript SDK](https://docs.colyseus.io/getting-started/typescript)、[0.17 migration](https://docs.colyseus.io/migrating/0.17)
 
 ## 2. HTTP API
 
-HTTP 用于创建实验、把 invite/resume capability 换成短时 Colyseus seat reservation，以及健康检查。连接 room 后的玩法都走 Colyseus command。
+HTTP 用于创建实验、把 invite capability 换成短时 Colyseus seat reservation，以及健康检查。连接 room 后的玩法都走 Colyseus command。
 
 所有 JSON response：
 
@@ -44,14 +44,15 @@ type ApiFailure = {
 ```ts
 type CreateExperimentRequest = {
   protocolVersion: 1;
-  studyId: string;
+  engineContractVersion: 1;
+  contentHash: string;
+  studyId: "study.jp-paddy.living-paddy";
 };
 
 type CreateExperimentResponse = {
   experimentId: string;
   inviteCode: string;
   inviteUrl: string;
-  resumeCode: string;          // only returned here; client stores explicitly
   seatReservation: SeatReservationV1;
   reservationExpiresAt: string;
 };
@@ -61,11 +62,13 @@ server 通过 Colyseus `matchMaker.create()` 创建并返回 reservation；客�
 
 ### 2.2 `POST /api/v1/invitations/{inviteCode}/reservations`
 
-为当前 `WAITING` experiment 的第二名/替补玩家预留 seat。study 开始后不允许新 session 接管角色；临时掉线只能使用 reconnect token。
+为当前 `WAITING` experiment 的尚未占用、尚未绑定角色的第二个 seat 预留 session。任何 seat 一旦成功选择角色，就只允许其 reconnect token 恢复；不得再用 invite 创建替补 session 接管该 seat。
 
 ```ts
 type JoinExperimentRequest = {
   protocolVersion: 1;
+  engineContractVersion: 1;
+  contentHash: string;
 };
 
 type JoinExperimentResponse = {
@@ -77,30 +80,10 @@ type JoinExperimentResponse = {
 
 invite code 经 rate limit 后映射内部 room ID，server 用 `reserveSeatFor`。API 不返回 room listing，invite code 也不写入 room metadata 的公开字段。
 
-### 2.3 `POST /api/v1/resumes/{resumeCode}/reservations`
-
-从 stable checkpoint 创建新 live room；如果 room 已被其他人恢复，则给该 room 预留 seat。
-
-```ts
-type ResumeExperimentRequest = {
-  protocolVersion: 1;
-};
-
-type ResumeExperimentResponse = {
-  experimentId: string;
-  inviteCode: string;
-  seatReservation: SeatReservationV1;
-  reservationExpiresAt: string;
-  restoredCheckpointRevision: number;
-};
-```
-
-resume code 至少 128 bit 随机熵，server 只存 hash。它恢复整个实验，不恢复身份；进入房间后角色席位重新领取，历史私有报告继续按角色可见。
-
-### 2.4 Health
+### 2.3 Health
 
 - `GET /healthz`：进程可响应；不查数据库。
-- `GET /readyz`：内容 bundle 已验证、数据库可用且 server 接受新 reservation。
+- `GET /readyz`：内容 bundle 已验证且 room service 接受新 reservation。
 
 HTTP status：400 payload、401/403 capability、404 not found、409 state/version conflict、429 rate limit、500 internal。body 始终用 `ApiFailure`，不返回 stack。
 
@@ -118,6 +101,7 @@ type PlayerSessionProjection = {
   advanceReady: boolean;
   watchComplete: boolean;
   continueReady: boolean;
+  capacityRemaining: number; // integer 0..2; resets to 2 at each Observation Day
 };
 ```
 
@@ -125,7 +109,7 @@ type PlayerSessionProjection = {
 
 同一 live room 最多两个 active seat。每个 seat 只能成功选择一次角色；这是 reveal private projection 的时刻，之后直到 room dispose 都不可改。断线保留 seat 120 秒，不立即删除 PlayerSession。
 
-active study 中的最终 `onLeave` 不允许第三人接管已看过私有信息的 seat：room 停止发新 reservation 并保留最后 stable checkpoint。两人通过 durable resume 创建新 room、重新选择角色；这是替换参与者的唯一 MVP 路径。
+任一已绑定角色的 seat 最终 `onLeave`（包括仍在 `WAITING`）都不允许第三人接管已看过私有信息的 seat：room 停止发新 reservation，Study 会话终止。只有从未选择角色的第二个 seat 最终离开时，才可释放该未绑定位置并重新发 reservation。Vertical Slice 不提供角色替补或 durable resume。
 
 ## 4. Synchronized state
 
@@ -135,7 +119,7 @@ active study 中的最终 `onLeave` 不允许第三人接管已看过私有信�
 class TerrariumRoomState extends Schema {
   protocolVersion: number;        // uint32, always 1
   contentHash: string;
-  engineBuildId: string;
+  engineContractVersion: number;  // uint32, always 1
   revision: number;               // monotonic safe integer
   phase: RoomPhase;
   peerPresence: PeerPresence;
@@ -165,13 +149,13 @@ client.view.add(roomState, role === "ENVIRONMENTAL" ? 1 : 2);
 
 ```ts
 type StudyProjection = {
-  studyId: string;
+  studyId: "study.jp-paddy.living-paddy";
   title: string;
   researchQuestion: string;
   observationPeriodDays: number;
   entityCatalog: ReadonlyMap<string, {
     contentId: string;
-    entityKind: "SPECIES" | "FUNCTIONAL_GROUP";
+    entityKind: "species" | "functional_group";
     commonName: string;
     scientificName?: string;
     shortDescription: string;
@@ -246,7 +230,7 @@ type HypothesisProjection = {
   text: string;
   tags: readonly string[];
   createdDay: number;
-  status: "OPEN" | "CONTRADICTED" | "WEAKLY_SUPPORTED" | "SUPPORTED" | "STRONGLY_SUPPORTED";
+  status: "INSUFFICIENT" | "CONTRADICTED" | "WEAKLY_SUPPORTED" | "SUPPORTED" | "STRONGLY_SUPPORTED";
 };
 
 type NotebookProjection = {
@@ -324,7 +308,6 @@ server 按 seat 保存最近 command IDs 及结果，重放同 ID 返回同 ack�
 | `day.advance.setReady` | `OBSERVING` | `{ ready: boolean }` | 两人 ready 时锁定干预并开始 resolution |
 | `watch.complete` | `WATCHING` | `{ playbackId }` | 记录该 seat 完成；双方完成或超时转 `REFLECTING` |
 | `reflection.continue.setReady` | `REFLECTING` | `{ ready: boolean }` | 双方 ready 进入下一 day 或 `COMPLETED` |
-| `experiment.checkpoint.request` | stable phase | `{}` | 写当前 stable checkpoint，回 ack |
 
 `parameters` 不是任意 object，而是 `game-protocol` 对 Vertical Slice intervention types 的 discriminated union；新增干预必须同时扩 schema、server mapping 和契约测试。
 
@@ -337,7 +320,6 @@ Colyseus state 承载可恢复事实；瞬时 direct messages 只用于 request 
 | `command.accepted` | `{ commandId, revision }` |
 | `command.rejected` | `{ commandId?: string, revision, error }`；envelope 本身无有效 UUID 时省略 commandId |
 | `session.notice` | `{ code: "PEER_DROPPED" | "PEER_RECONNECTED" | "ROOM_PAUSED", text }` |
-| `checkpoint.created` | `{ commandId, revision, savedAt }` |
 
 direct message 丢失时 client 通过 state revision 和幂等重试收敛；不得把唯一的 gameplay 事实只放 direct message。
 
@@ -359,25 +341,25 @@ type PeerPresence = "ACTIVE" | "PAUSED_PEER_ABSENT";
 
 | 当前 | 事件/guard | 下一状态 | 原子副作用 |
 | --- | --- | --- | --- |
-| `WAITING` | 两个不同 role 且双方 ready/connected | `OBSERVING` | 建 initial checkpoint，锁角色 |
+| `WAITING` | 两个已锁定的不同 role 且双方 ready/connected | `OBSERVING` | 创建 initial live state；不改变角色绑定 |
 | `OBSERVING` | 双方 advance ready、connected、干预合法 | `RESOLVING` | 锁命令集合，拒绝新干预 |
-| `RESOLVING` | `resolveDay` success | `WATCHING` | 更新 full state、public/private projection、playback，写 checkpoint |
-| `RESOLVING` | invariant/internal failure | 保持上一个 stable checkpoint | room pause，返回 generic internal error，禁止部分提交 |
+| `RESOLVING` | `resolveDay` success | `WATCHING` | 原子更新 full state、public/private projection 与 playback |
+| `RESOLVING` | invariant/internal failure | 保持提交前 live state | room pause，返回 generic internal error，禁止部分提交 |
 | `WATCHING` | 双方 complete 或 server timeout | `REFLECTING` | 公开报告摘要，允许 evidence review |
 | `REFLECTING` | 双方 continue 且 study 非 terminal | `OBSERVING` | day + 1，清 ready/playback |
-| `REFLECTING` | 双方 continue 且 terminal | `COMPLETED` | final outcome checkpoint |
+| `REFLECTING` | 双方 continue 且 terminal | `COMPLETED` | 固定 final outcome projection |
 
 断线不改 phase，只把 `peerPresence` 设为 paused。`WAITING/OBSERVING/WATCHING/REFLECTING` 的推进 guard 要求双方 connected；`RESOLVING` 不可取消，完成后暂停。
 
 Colyseus lifecycle 对应：
 
-- `onCreate`：加载/创建 experiment，固定 bundle，设置 `maxClients = 2`；
+- `onCreate`：创建 live experiment，固定 bundle，设置 `maxClients = 2`；
 - `onAuth`：验证 reservation 绑定和 protocol；
 - `onJoin`：分配 seat，建立不含 role tag 的空 StateView；首次 role select 后绑定一次 private view；
 - `onDrop`：标记 paused，`allowReconnection(client, 120)`，不删除 seat；
 - `onReconnect`：确认相同 session/seat/view，轮换 token，恢复 active；
-- `onLeave`：仅最终离开，释放 live connection；活动 study 的领域 seat 保留到 dispose/resume policy；
-- `onDispose`：写最后 stable checkpoint，释放内存。active study 一方 final leave 后给另一方 10 分钟保存/离开窗口，随后 server 主动结束 live room；checkpoint 保留 30 天。
+- `onLeave`：仅最终离开；未绑定角色的空缺 seat 可以释放，已绑定角色的 seat 则立即终止会话且不开放原 seat；
+- `onDispose`：释放 live state 与 invite lookup，不写持久化副本。
 
 当前官方 room lifecycle 已提供上述 hooks，reconnect client 保留 `sessionId`、auth、userData 和 view。[Rooms](https://docs.colyseus.io/room)、[Reconnection](https://docs.colyseus.io/room/reconnection)
 
@@ -387,42 +369,12 @@ Colyseus lifecycle 对应：
 2. socket 非自愿掉线触发 SDK 自动 exponential backoff；UI 立即显示 reconnect overlay，所有确认动作禁用。
 3. SDK 会缓冲有限消息，因此每个 command 必须幂等。web 将 `maxEnqueuedMessages` 设为小的显式值，并在 paused 时不生成新 gameplay command。
 4. 页面刷新可读取 token 调 `client.reconnect(token)`；返回新 room instance 时重新绑定全部 listener/store。
-5. 120 秒超时、consented leave、room 已完成或部署 shutdown 时进入最终 leave；UI 引导使用 invite 或 durable resume，而不是循环旧 token。
-6. server 永不把 `reconnectionToken` 存进 checkpoint；它只属于当前 Colyseus connection。
+5. 120 秒超时、consented leave、room 已完成或部署 shutdown 时进入最终 leave；UI 明确实验已结束并返回首页，不循环旧 token。
+6. server 永不持久化 `reconnectionToken`；它只属于当前 Colyseus connection。
 
 官方 0.17 SDK 支持自动 reconnect、manual `client.reconnect(token)`、有限消息 buffering，并在每次连接生成新 token。[Reconnection](https://docs.colyseus.io/room/reconnection)
 
-## 8. Checkpoint / resume envelope
-
-```ts
-type ExperimentCheckpointV1 = {
-  saveSchemaVersion: 1;
-  protocolVersion: 1;
-  engineBuildId: string;
-  contentHash: string;
-  experimentId: string;
-  studyId: string;
-  checkpointRevision: number;
-  phase: "WAITING" | "OBSERVING" | "WATCHING" | "REFLECTING" | "COMPLETED";
-  day: number;
-  rng: {
-    baseSeed: string;              // 128-bit lowercase hex
-    keyDerivation: "sha256-v1";
-    generator: "xoroshiro128plus";
-  };
-  simulationState: unknown;       // parsed by simulation-core checkpoint schema
-  acceptedCommands: readonly PersistedCommand[];
-  notebook: PersistedNotebook;
-  privateReportsByRole: PersistedPrivateReports;
-  savedAt: string;                // metadata, never simulation input
-};
-```
-
-禁止保存 `RESOLVING` 的中间状态。写入一个 DB transaction：checkpoint bytes、hash、revision 和 room lookup 同时提交。加载顺序为 capability → envelope schema → exact versions/hash → internal state invariants；任一步失败都不创建 room。
-
-没有 save migration。任一 `saveSchemaVersion`、`protocolVersion`、`engineBuildId` 或 `contentHash` 不同均返回 `SAVE_INCOMPATIBLE`。更新 Private Experimental Build 前可以明确清理旧 checkpoint。
-
-## 9. 错误模型
+## 8. 错误模型
 
 ```ts
 type ProtocolError = {
@@ -449,8 +401,6 @@ type ProtocolErrorCode =
   | "CAPACITY_EXCEEDED"
   | "INTERVENTION_INVALID"
   | "CONTENT_NOT_VISIBLE"
-  | "CHECKPOINT_BUSY"
-  | "SAVE_INCOMPATIBLE"
   | "RATE_LIMITED"
   | "INTERNAL_ERROR";
 ```
@@ -462,28 +412,28 @@ type ProtocolErrorCode =
 - `INTERNAL_ERROR` 不可由 client 自动无限重试；server 记录 correlation ID，但不回传内部异常。
 - schema validation 失败返回 `INVALID_PAYLOAD`，不能被 Colyseus 默默忽略；共享 handler wrapper 必须对同一 Zod schema 调 `safeParse()` 并生成安全 rejection 回执。
 
-## 10. Versioning
+## 9. Versioning
 
 连接前就检查版本：
 
-1. HTTP request `protocolVersion` 不匹配，409 `PROTOCOL_MISMATCH`，不发 reservation。
-2. reservation/auth 再绑定 `protocolVersion/contentHash`，避免创建到消费之间部署切换。
-3. room state 首字段包含 version；client 发现不匹配立即 consented leave 并刷新应用。
+1. HTTP request 的 `protocolVersion`、`engineContractVersion` 或 `contentHash` 任一不匹配，409 `PROTOCOL_MISMATCH`，不发 reservation。
+2. reservation/auth 再绑定这三个值，避免创建到消费之间部署切换。
+3. room state 首字段包含三个值；client 发现任一不匹配立即 consented leave 并刷新应用。
 4. server 与 web 从同一部署 artifact/lockfile 发布；不支持 rolling mixed protocol。部署先 drain old server，再切同版本 web/server。
 5. breaking change 直接改当前实现和版本；删除旧 message/schema/handler/tests，不保留 alias。
 
 `@colyseus/schema` 编码依赖字段定义顺序，server 与 client 必须具有同一 schema；共享 concrete classes 和 exact protocol check 是硬约束。[State limitations](https://docs.colyseus.io/state#limitations-and-best-practices)
 
-## 11. 隐私与安全验收
+## 10. 隐私与安全验收
 
 - 将真实 Colyseus encoded bytes 分别交给两个 client decoder，断言另一 role 的字段、文本和 IDs 均不存在；只检查 React UI 隐藏不算通过。
 - 未分配 role 的 client 只能看到 `WAITING` 的 public state；不得看到 private field、ready 或发送玩法 command。reservation 消费后仍需 onAuth。
 - 模糊测试所有 command payload，验证 prototype pollution key、超长文本、非法 number 和未知字段被拒绝。
-- invite code 有速率限制和失效策略；resume code 使用 constant-time hash comparison。
+- invite code 有速率限制和失效策略；invite/reconnect token 均不得记录日志。
 - public `PlaybackEvent`、audio cue、error details、server log 和 reconnect snapshot 都纳入泄漏测试。
 - HOLD 摇蚊代理的 player projection 不出现 scientific name、species-level claim、LOW claim 或内部 taxon ID。
 
-## 12. 最小协议测试矩阵
+## 11. 最小协议测试矩阵
 
 | 场景 | 断言 |
 | --- | --- |
@@ -498,13 +448,11 @@ type ProtocolErrorCode =
 | token reconnect within 120s | 同 seat/private view，state 收敛 |
 | reconnect after timeout | token 失败，无旧 session 复活 |
 | reconnect during resolution | resolution 原子完成，停在 WATCHING |
-| resume exact checkpoint | 新 room、相同 deterministic state hash、新 sessions |
-| resume mismatch | `SAVE_INCOMPATIBLE`，不运行 migration |
 | cross-role decoding | 私有字段结构性缺失 |
 | playback reconnect | 可从同一 playback ID/ordinal 重播 |
 | HOLD proxy | 只有功能群内容 ID 和允许文案 |
 
-## 13. 渲染适配契约
+## 12. 渲染适配契约
 
 `apps/web` 把 wire schema 转为以下只读 snapshot，React/Phaser 都不能持有 mutable Schema 实例：
 
