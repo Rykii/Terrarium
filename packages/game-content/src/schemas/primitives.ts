@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+import {
+  INTERVENTION_TYPE_IDS,
+  type InterventionTypeId as CoreInterventionTypeId,
+} from '@terrarium/simulation-core';
+
 export const schemaVersionSchema = z.literal(1);
 export const nonEmptyStringSchema = z.string().trim().min(1);
 export const stableTokenSchema = z.string().regex(/^[A-Z][A-Z0-9_]*$/);
@@ -16,7 +21,7 @@ export type EnvironmentVariableId = `environment.${string}.${string}`;
 export type RuleId = `rule.${string}.${string}`;
 export type CellId = `cell.${string}.${string}`;
 export type OrganismGroupId = `group.${string}.${string}`;
-export type InterventionTypeId = `intervention.${'environment' | 'biological'}.${string}`;
+export type InterventionTypeId = CoreInterventionTypeId;
 export type ParameterId = `parameter.${string}.${string}`;
 export type ConstraintId = `constraint.${string}.${string}`;
 export type OutcomeRuleId = `outcome-rule.${string}.${string}`;
@@ -42,10 +47,7 @@ export const environmentVariableIdSchema = canonicalId<EnvironmentVariableId>('e
 export const ruleIdSchema = canonicalId<RuleId>('rule');
 export const cellIdSchema = canonicalId<CellId>('cell');
 export const organismGroupIdSchema = canonicalId<OrganismGroupId>('group');
-export const interventionTypeIdSchema = z
-  .string()
-  .max(96)
-  .regex(/^intervention\.(environment|biological)\.[a-z0-9-]+$/) as z.ZodType<InterventionTypeId>;
+export const interventionTypeIdSchema = z.enum(INTERVENTION_TYPE_IDS);
 export const parameterIdSchema = canonicalId<ParameterId>('parameter');
 export const constraintIdSchema = canonicalId<ConstraintId>('constraint');
 export const outcomeRuleIdSchema = canonicalId<OutcomeRuleId>('outcome-rule');

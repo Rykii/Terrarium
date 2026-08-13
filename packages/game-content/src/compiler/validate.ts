@@ -1,3 +1,4 @@
+import { INTERVENTION_TYPE_IDS, type InterventionTypeId } from '@terrarium/simulation-core';
 import {
   projectScienceSubjectForPlayer,
   type EvidenceClaim,
@@ -440,44 +441,99 @@ function validateEffect(
   index: ValidationIndex,
   diagnostics: ContentDiagnostic[],
 ): void {
-  const compiled = compileQuantity(effect.delta, file, `${jsonPath}.delta`, diagnostics);
-  if (effect.kind === 'CHANGE_POPULATION') {
-    requireReference(
-      index.entities,
-      effect.contentId,
-      file,
-      `${jsonPath}.contentId`,
-      'Population effect',
-      diagnostics,
-    );
-    if (effect.delta.unit !== 'population_milli') {
-      addDiagnostic(diagnostics, {
-        code: 'UNIT_INVALID',
+  switch (effect.kind) {
+    case 'CHANGE_POPULATION':
+      compileQuantity(effect.delta, file, `${jsonPath}.delta`, diagnostics);
+      requireReference(
+        index.entities,
+        effect.contentId,
         file,
-        jsonPath: `${jsonPath}.delta.unit`,
-        message: 'Population effects must use population_milli.',
-      });
+        `${jsonPath}.contentId`,
+        'Population effect',
+        diagnostics,
+      );
+      if (effect.delta.unit !== 'population_milli') {
+        addDiagnostic(diagnostics, {
+          code: 'UNIT_INVALID',
+          file,
+          jsonPath: `${jsonPath}.delta.unit`,
+          message: 'Population effects must use population_milli.',
+        });
+      }
+      return;
+    case 'CHANGE_ENVIRONMENT': {
+      const compiled = compileQuantity(effect.delta, file, `${jsonPath}.delta`, diagnostics);
+      const variable = index.environmentVariables.get(effect.variableId);
+      if (variable === undefined) {
+        requireReference(
+          index.environmentVariables,
+          effect.variableId,
+          file,
+          `${jsonPath}.variableId`,
+          'Environment effect',
+          diagnostics,
+        );
+      } else if (compiled !== undefined && effect.delta.unit !== variable.value.unit) {
+        addDiagnostic(diagnostics, {
+          code: 'UNIT_INVALID',
+          file,
+          jsonPath: `${jsonPath}.delta.unit`,
+          message: `Environment effect must use ${variable.value.unit}.`,
+        });
+      }
+      return;
     }
-    return;
-  }
-
-  const variable = index.environmentVariables.get(effect.variableId);
-  if (variable === undefined) {
-    requireReference(
-      index.environmentVariables,
-      effect.variableId,
-      file,
-      `${jsonPath}.variableId`,
-      'Environment effect',
-      diagnostics,
-    );
-  } else if (compiled !== undefined && effect.delta.unit !== variable.value.unit) {
-    addDiagnostic(diagnostics, {
-      code: 'UNIT_INVALID',
-      file,
-      jsonPath: `${jsonPath}.delta.unit`,
-      message: `Environment effect must use ${variable.value.unit}.`,
-    });
+    case 'PLACE_REFUGE': {
+      const compiledBonus = compileQuantity(
+        effect.suitabilityBonus,
+        file,
+        `${jsonPath}.suitabilityBonus`,
+        diagnostics,
+      );
+      if (effect.suitabilityBonus.unit !== 'ratio') {
+        addDiagnostic(diagnostics, {
+          code: 'UNIT_INVALID',
+          file,
+          jsonPath: `${jsonPath}.suitabilityBonus.unit`,
+          message: 'Refuge suitabilityBonus must use ratio.',
+        });
+      } else if (
+        compiledBonus !== undefined &&
+        (compiledBonus.value < 1 || compiledBonus.value > 1_000)
+      ) {
+        addDiagnostic(diagnostics, {
+          code: 'UNIT_INVALID',
+          file,
+          jsonPath: `${jsonPath}.suitabilityBonus.value`,
+          message: 'Refuge suitabilityBonus must be greater than 0 and at most 1.',
+        });
+      }
+      effect.beneficiaryContentIds.forEach((contentId, contentIndex) =>
+        requireReference(
+          index.entities,
+          contentId,
+          file,
+          `${jsonPath}.beneficiaryContentIds[${contentIndex}]`,
+          'Refuge beneficiary',
+          diagnostics,
+        ),
+      );
+      return;
+    }
+    case 'PLACE_EXCLOSURE':
+      effect.excludedContentIds.forEach((contentId, contentIndex) =>
+        requireReference(
+          index.entities,
+          contentId,
+          file,
+          `${jsonPath}.excludedContentIds[${contentIndex}]`,
+          'Exclosure exclusion',
+          diagnostics,
+        ),
+      );
+      return;
+    case 'RELOCATE_GROUP':
+      return;
   }
 }
 
@@ -553,9 +609,21 @@ function validateInteraction(
     });
   }
   validateTrigger(interaction.rule.trigger, entry.file, '$.rule.trigger', index, diagnostics);
-  interaction.rule.effect.forEach((effect, effectIndex) =>
-    validateEffect(effect, entry.file, `$.rule.effect[${effectIndex}]`, index, diagnostics),
-  );
+  interaction.rule.effect.forEach((effect, effectIndex) => {
+    if (
+      effect.kind === 'RELOCATE_GROUP' ||
+      effect.kind === 'PLACE_REFUGE' ||
+      effect.kind === 'PLACE_EXCLOSURE'
+    ) {
+      addDiagnostic(diagnostics, {
+        code: 'SCHEMA_INVALID',
+        file: entry.file,
+        jsonPath: `$.rule.effect[${effectIndex}]`,
+        message: 'Biological structure effects are only valid in Study interventions.',
+      });
+    }
+    validateEffect(effect, entry.file, `$.rule.effect[${effectIndex}]`, index, diagnostics);
+  });
 }
 
 function compileFixedPointForValidation(
@@ -947,6 +1015,9 @@ function validateStudy(
   });
 
   const interventionIds = new Set<string>();
+  const rosterByEntityId = new Map(
+    study.roster.map((rosterEntry) => [rosterEntry.entityContentId, rosterEntry]),
+  );
   study.interventions.forEach((intervention, interventionIndex) => {
     if (interventionIds.has(intervention.id)) {
       addDiagnostic(diagnostics, {
@@ -971,6 +1042,50 @@ function validateStudy(
     const isNoIntervention =
       intervention.id === 'intervention.environment.no-intervention' ||
       intervention.id === 'intervention.biological.no-intervention';
+    const expectedTarget = expectedInterventionTarget(intervention.id);
+    if (intervention.target !== expectedTarget) {
+      addDiagnostic(diagnostics, {
+        code: 'SCHEMA_INVALID',
+        file: entry.file,
+        jsonPath: `$.interventions[${interventionIndex}].target`,
+        message: `${intervention.id} target must be ${expectedTarget}.`,
+      });
+    }
+    const expectedStructuralKind = expectedStructuralEffect(intervention.id);
+    const structuralEffects = intervention.modelEffects.filter(
+      ({ kind }) =>
+        kind === 'RELOCATE_GROUP' || kind === 'PLACE_REFUGE' || kind === 'PLACE_EXCLOSURE',
+    );
+    if (expectedStructuralKind === undefined) {
+      if (structuralEffects.length > 0) {
+        addDiagnostic(diagnostics, {
+          code: 'SCHEMA_INVALID',
+          file: entry.file,
+          jsonPath: `$.interventions[${interventionIndex}].modelEffects`,
+          message: `${intervention.id} cannot carry biological structure effects.`,
+        });
+      }
+    } else {
+      if (
+        intervention.modelEffects.length !== 1 ||
+        structuralEffects[0]?.kind !== expectedStructuralKind
+      ) {
+        addDiagnostic(diagnostics, {
+          code: 'SCHEMA_INVALID',
+          file: entry.file,
+          jsonPath: `$.interventions[${interventionIndex}].modelEffects`,
+          message: `${intervention.id} must contain exactly one ${expectedStructuralKind} effect.`,
+        });
+      }
+      if (intervention.parameters.length !== 0) {
+        addDiagnostic(diagnostics, {
+          code: 'SCHEMA_INVALID',
+          file: entry.file,
+          jsonPath: `$.interventions[${interventionIndex}].parameters`,
+          message: `${intervention.id} does not accept authored numeric parameters.`,
+        });
+      }
+    }
     if (isNoIntervention) {
       const invalidNoInterventionFields = [
         [intervention.target !== 'WORLD', 'target', 'No-intervention target must be WORLD.'],
@@ -1030,15 +1145,70 @@ function validateStudy(
       index,
       diagnostics,
     );
-    intervention.modelEffects.forEach((effect, effectIndex) =>
-      validateEffect(
-        effect,
-        entry.file,
-        `$.interventions[${interventionIndex}].modelEffects[${effectIndex}]`,
-        index,
-        diagnostics,
-      ),
-    );
+    intervention.modelEffects.forEach((effect, effectIndex) => {
+      const effectPath = `$.interventions[${interventionIndex}].modelEffects[${effectIndex}]`;
+      validateEffect(effect, entry.file, effectPath, index, diagnostics);
+      const contentIds =
+        effect.kind === 'PLACE_REFUGE'
+          ? effect.beneficiaryContentIds
+          : effect.kind === 'PLACE_EXCLOSURE'
+            ? effect.excludedContentIds
+            : effect.kind === 'CHANGE_POPULATION'
+              ? [effect.contentId]
+              : [];
+      contentIds.forEach((contentId, contentIndex) => {
+        if (index.entities.has(contentId)) {
+          requireReference(
+            rosterByEntityId,
+            contentId,
+            entry.file,
+            effect.kind === 'CHANGE_POPULATION'
+              ? `${effectPath}.contentId`
+              : `${effectPath}.${effect.kind === 'PLACE_REFUGE' ? 'beneficiaryContentIds' : 'excludedContentIds'}[${contentIndex}]`,
+            `Intervention ${intervention.id} Study roster`,
+            diagnostics,
+          );
+        }
+      });
+      if (
+        effect.kind === 'CHANGE_ENVIRONMENT' &&
+        index.environmentVariables.has(effect.variableId)
+      ) {
+        requireReference(
+          variableById,
+          effect.variableId,
+          entry.file,
+          `${effectPath}.variableId`,
+          `Intervention ${intervention.id} Study environment`,
+          diagnostics,
+        );
+      }
+      if (
+        (effect.kind === 'CHANGE_ENVIRONMENT' &&
+          effect.target === 'SELECTED_HEX' &&
+          intervention.target !== 'HEX') ||
+        (effect.kind === 'CHANGE_POPULATION' &&
+          effect.target === 'SELECTED_GROUP' &&
+          intervention.target !== 'ORGANISM_GROUP')
+      ) {
+        addDiagnostic(diagnostics, {
+          code: 'SCHEMA_INVALID',
+          file: entry.file,
+          jsonPath: `${effectPath}.target`,
+          message: `${effect.target} is incompatible with intervention target ${intervention.target}.`,
+        });
+      }
+      if (effect.kind === 'PLACE_REFUGE' || effect.kind === 'PLACE_EXCLOSURE') {
+        if (effect.durationDays < 1 || effect.durationDays > study.observationPeriodDays - 1) {
+          addDiagnostic(diagnostics, {
+            code: 'SCHEMA_INVALID',
+            file: entry.file,
+            jsonPath: `${effectPath}.durationDays`,
+            message: `Structural effect durationDays must be between 1 and ${study.observationPeriodDays - 1}.`,
+          });
+        }
+      }
+    });
     const parameterIds = new Set<string>();
     intervention.parameters.forEach((parameter, parameterIndex) => {
       if (parameterIds.has(parameter.id)) {
@@ -1091,6 +1261,17 @@ function validateStudy(
       }
     });
   });
+  for (const interventionTypeId of INTERVENTION_TYPE_IDS) {
+    if (!interventionIds.has(interventionTypeId)) {
+      addDiagnostic(diagnostics, {
+        code: 'REFERENCE_MISSING',
+        file: entry.file,
+        jsonPath: '$.interventions',
+        referencedId: interventionTypeId,
+        message: `Study ${study.id} is missing intervention ${interventionTypeId}.`,
+      });
+    }
+  }
 
   study.constraints.forEach((constraint, constraintIndex) =>
     validateTrigger(
@@ -1130,6 +1311,43 @@ function validateStudy(
       diagnostics,
     ),
   );
+}
+
+function expectedInterventionTarget(
+  interventionTypeId: InterventionTypeId,
+): 'WORLD' | 'HEX' | 'ORGANISM_GROUP' {
+  switch (interventionTypeId) {
+    case 'intervention.environment.irrigate-patch':
+    case 'intervention.environment.drain-patch':
+    case 'intervention.environment.shade-patch':
+    case 'intervention.biological.place-refuge':
+    case 'intervention.biological.temporary-exclosure':
+      return 'HEX';
+    case 'intervention.biological.relocate-cluster':
+      return 'ORGANISM_GROUP';
+    case 'intervention.environment.no-intervention':
+    case 'intervention.biological.no-intervention':
+      return 'WORLD';
+  }
+}
+
+function expectedStructuralEffect(
+  interventionTypeId: InterventionTypeId,
+): 'RELOCATE_GROUP' | 'PLACE_REFUGE' | 'PLACE_EXCLOSURE' | undefined {
+  switch (interventionTypeId) {
+    case 'intervention.biological.relocate-cluster':
+      return 'RELOCATE_GROUP';
+    case 'intervention.biological.place-refuge':
+      return 'PLACE_REFUGE';
+    case 'intervention.biological.temporary-exclosure':
+      return 'PLACE_EXCLOSURE';
+    case 'intervention.environment.irrigate-patch':
+    case 'intervention.environment.drain-patch':
+    case 'intervention.environment.shade-patch':
+    case 'intervention.environment.no-intervention':
+    case 'intervention.biological.no-intervention':
+      return undefined;
+  }
 }
 
 function validateObservationsAndEvidence(

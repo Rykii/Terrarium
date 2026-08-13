@@ -1,4 +1,10 @@
-import type { InitialWorld, SimulationContent, Sha256Hash } from '@terrarium/simulation-core';
+import type {
+  InitialWorld,
+  InterventionEffectDefinition,
+  InterventionTypeId,
+  SimulationContent,
+  Sha256Hash,
+} from '@terrarium/simulation-core';
 
 import type { ScienceDataDocuments } from '@terrarium/science-data';
 
@@ -69,19 +75,7 @@ export type RuntimeTriggerExpression =
       right: RuntimeScalarExpression;
     }>;
 
-export type RuntimeModelEffect =
-  | Readonly<{
-      kind: 'CHANGE_ENVIRONMENT';
-      variableId: string;
-      target: 'SELECTED_HEX' | 'ALL_CELLS';
-      delta: RuntimeQuantity;
-    }>
-  | Readonly<{
-      kind: 'CHANGE_POPULATION';
-      contentId: string;
-      target: 'SELECTED_GROUP' | 'ALL_GROUPS';
-      delta: RuntimeQuantity;
-    }>;
+export type RuntimeModelEffect = InterventionEffectDefinition;
 
 export interface RuntimeOrganismDefinition {
   readonly contentId: string;
@@ -126,7 +120,7 @@ export interface RuntimeStudyDefinition {
   readonly simulationContent: SimulationContent;
   readonly initialWorld: InitialWorld;
   readonly interventions: readonly {
-    readonly id: string;
+    readonly id: InterventionTypeId;
     readonly role: 'ENVIRONMENTAL' | 'BIOLOGICAL';
     readonly target: 'WORLD' | 'HEX' | 'ORGANISM_GROUP';
     readonly capacityCost: number;

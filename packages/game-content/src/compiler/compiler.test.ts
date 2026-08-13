@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 
 import { scienceDataDocumentsSchema, type ScienceDataDocuments } from '@terrarium/science-data';
-import { createSimulation } from '@terrarium/simulation-core';
+import { createSimulation, resolveDay } from '@terrarium/simulation-core';
 import { describe, expect, it } from 'vitest';
 
 import { playableEntityDefinitionSchema } from '../schemas/index.js';
@@ -261,6 +261,40 @@ function compilerFixture(): GameContentCompilerInput {
                 playerText: 'Retain shallow water in one hex.',
               },
               {
+                id: 'intervention.environment.drain-patch',
+                role: 'ENVIRONMENTAL',
+                target: 'HEX',
+                capacityCost: 1,
+                parameters: [],
+                validationRule: { kind: 'ALWAYS' },
+                modelEffects: [
+                  {
+                    kind: 'CHANGE_ENVIRONMENT',
+                    variableId: 'environment.study01.water',
+                    target: 'SELECTED_HEX',
+                    delta: { value: -0.1, unit: 'ratio' },
+                  },
+                ],
+                playerText: 'Drain shallow water from one hex.',
+              },
+              {
+                id: 'intervention.environment.shade-patch',
+                role: 'ENVIRONMENTAL',
+                target: 'HEX',
+                capacityCost: 1,
+                parameters: [],
+                validationRule: { kind: 'ALWAYS' },
+                modelEffects: [
+                  {
+                    kind: 'CHANGE_ENVIRONMENT',
+                    variableId: 'environment.study01.water',
+                    target: 'SELECTED_HEX',
+                    delta: { value: 0.05, unit: 'ratio' },
+                  },
+                ],
+                playerText: 'Shade one hex.',
+              },
+              {
                 id: 'intervention.environment.no-intervention',
                 role: 'ENVIRONMENTAL',
                 target: 'WORLD',
@@ -269,6 +303,49 @@ function compilerFixture(): GameContentCompilerInput {
                 validationRule: { kind: 'ALWAYS' },
                 modelEffects: [],
                 playerText: 'Leave environmental conditions unchanged today.',
+              },
+              {
+                id: 'intervention.biological.relocate-cluster',
+                role: 'BIOLOGICAL',
+                target: 'ORGANISM_GROUP',
+                capacityCost: 1,
+                parameters: [],
+                validationRule: { kind: 'ALWAYS' },
+                modelEffects: [{ kind: 'RELOCATE_GROUP' }],
+                playerText: 'Relocate one organism group.',
+              },
+              {
+                id: 'intervention.biological.place-refuge',
+                role: 'BIOLOGICAL',
+                target: 'HEX',
+                capacityCost: 1,
+                parameters: [],
+                validationRule: { kind: 'ALWAYS' },
+                modelEffects: [
+                  {
+                    kind: 'PLACE_REFUGE',
+                    beneficiaryContentIds: ['organism.jp-paddy.chironomid-proxy'],
+                    suitabilityBonus: { value: 0.7, unit: 'ratio' },
+                    durationDays: 2,
+                  },
+                ],
+                playerText: 'Place a temporary refuge in one hex.',
+              },
+              {
+                id: 'intervention.biological.temporary-exclosure',
+                role: 'BIOLOGICAL',
+                target: 'HEX',
+                capacityCost: 2,
+                parameters: [],
+                validationRule: { kind: 'ALWAYS' },
+                modelEffects: [
+                  {
+                    kind: 'PLACE_EXCLOSURE',
+                    excludedContentIds: ['organism.jp-paddy.chironomid-proxy'],
+                    durationDays: 1,
+                  },
+                ],
+                playerText: 'Place a one-day exclosure in one hex.',
               },
               {
                 id: 'intervention.biological.no-intervention',
@@ -415,19 +492,61 @@ describe('game content compiler', () => {
         modelEffects: [],
       });
     }
+    const simulationContent =
+      first.bundle.runtime.studies['study.jp-paddy.living-paddy']?.simulationContent;
+    expect(simulationContent?.contentHash).toBe(first.contentHash);
     expect(
-      first.bundle.runtime.studies['study.jp-paddy.living-paddy']?.simulationContent.contentHash,
-    ).toBe(first.contentHash);
+      simulationContent?.interventions.find(
+        ({ interventionTypeId }) => interventionTypeId === 'intervention.biological.place-refuge',
+      ),
+    ).toEqual({
+      interventionTypeId: 'intervention.biological.place-refuge',
+      target: 'CELL',
+      parameters: [],
+      effects: [
+        {
+          kind: 'PLACE_REFUGE',
+          beneficiaryContentIds: ['organism.jp-paddy.chironomid-proxy'],
+          suitabilityBonus: { value: 700, scale: 1_000, unit: 'ratio' },
+          durationDays: 2,
+        },
+      ],
+    });
+    expect(
+      simulationContent?.interventions.find(
+        ({ interventionTypeId }) =>
+          interventionTypeId === 'intervention.environment.irrigate-patch',
+      )?.parameters,
+    ).toEqual([
+      {
+        parameterId: 'parameter.study01.water-delta',
+        minimum: 50,
+        maximum: 200,
+        step: 50,
+      },
+    ]);
 
     const runtimeStudy = first.bundle.runtime.studies['study.jp-paddy.living-paddy'];
     if (runtimeStudy === undefined) throw new Error('Missing compiled Study.');
-    expect(() =>
-      createSimulation(
-        runtimeStudy.simulationContent,
-        runtimeStudy.initialWorld,
-        '0123456789abcdef0123456789abcdef',
-      ),
-    ).not.toThrow();
+    const state = createSimulation(
+      runtimeStudy.simulationContent,
+      runtimeStudy.initialWorld,
+      '0123456789abcdef0123456789abcdef',
+    );
+    const resolved = resolveDay(state, [
+      {
+        seatId: 'SEAT_A',
+        interventionId: 'intervention.fixture.relocate',
+        interventionTypeId: 'intervention.biological.relocate-cluster',
+        targetGroupId: 'group.study01.chironomid',
+        destinationCellId: 'cell.study01.c2-r0',
+        parameters: [],
+      },
+    ]);
+    expect(
+      resolved.state.populations.find(({ groupId }) => groupId === 'group.study01.chironomid')
+        ?.cellId,
+    ).toBe('cell.study01.c2-r0');
   });
 
   it('rejects author-written scientific names and script-shaped expressions', () => {
@@ -503,6 +622,98 @@ describe('game content compiler', () => {
             delta: { value: 0.1, unit: 'population_milli' },
           },
         ];
+      },
+    },
+    {
+      name: 'structural effect on an unrelated intervention',
+      code: 'SCHEMA_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        mutableIntervention(input, 'intervention.environment.irrigate-patch').modelEffects = [
+          { kind: 'RELOCATE_GROUP' },
+        ];
+      },
+    },
+    {
+      name: 'relocation with the wrong target',
+      code: 'SCHEMA_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        mutableIntervention(input, 'intervention.biological.relocate-cluster').target = 'HEX';
+      },
+    },
+    {
+      name: 'relocation with an authored numeric parameter',
+      code: 'SCHEMA_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        mutableIntervention(input, 'intervention.biological.relocate-cluster').parameters = [
+          {
+            id: 'parameter.study01.relocation-distance',
+            label: 'Distance',
+            minimum: { value: 1, unit: 'day' },
+            maximum: { value: 1, unit: 'day' },
+            step: { value: 1, unit: 'day' },
+          },
+        ];
+      },
+    },
+    {
+      name: 'refuge with the wrong structural effect',
+      code: 'SCHEMA_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        mutableIntervention(input, 'intervention.biological.place-refuge').modelEffects = [
+          {
+            kind: 'PLACE_EXCLOSURE',
+            excludedContentIds: ['organism.jp-paddy.chironomid-proxy'],
+            durationDays: 1,
+          },
+        ];
+      },
+    },
+    {
+      name: 'refuge with a missing roster content reference',
+      code: 'REFERENCE_MISSING' as const,
+      mutate(input: GameContentCompilerInput) {
+        const intervention = mutableIntervention(input, 'intervention.biological.place-refuge');
+        const effects = intervention.modelEffects as Record<string, unknown>[];
+        effects[0]!.beneficiaryContentIds = ['organism.jp-paddy.missing'];
+      },
+    },
+    {
+      name: 'refuge with a non-ratio suitability bonus',
+      code: 'UNIT_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        const intervention = mutableIntervention(input, 'intervention.biological.place-refuge');
+        const effects = intervention.modelEffects as Record<string, unknown>[];
+        effects[0]!.suitabilityBonus = { value: 0.7, unit: 'mm' };
+      },
+    },
+    {
+      name: 'refuge with zero suitability bonus',
+      code: 'UNIT_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        const intervention = mutableIntervention(input, 'intervention.biological.place-refuge');
+        const effects = intervention.modelEffects as Record<string, unknown>[];
+        effects[0]!.suitabilityBonus = { value: 0, unit: 'ratio' };
+      },
+    },
+    {
+      name: 'refuge duration below its range',
+      code: 'SCHEMA_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        const intervention = mutableIntervention(input, 'intervention.biological.place-refuge');
+        const effects = intervention.modelEffects as Record<string, unknown>[];
+        effects[0]!.durationDays = 0;
+      },
+    },
+    {
+      name: 'exclosure duration reaches the observation period',
+      code: 'SCHEMA_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        const intervention = mutableIntervention(
+          input,
+          'intervention.biological.temporary-exclosure',
+        );
+        const effects = intervention.modelEffects as Record<string, unknown>[];
+        effects[0]!.durationDays = 4;
       },
     },
     {

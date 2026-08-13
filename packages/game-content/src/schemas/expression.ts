@@ -4,6 +4,8 @@ import {
   authoredQuantitySchema,
   contentIdSchema,
   environmentVariableIdSchema,
+  safeIntegerSchema,
+  uniqueArray,
 } from './primitives.js';
 
 export const scalarExpressionSchema = z.discriminatedUnion('kind', [
@@ -51,6 +53,20 @@ export const modelEffectSchema = z.discriminatedUnion('kind', [
     contentId: contentIdSchema,
     target: z.enum(['SELECTED_GROUP', 'ALL_GROUPS']),
     delta: authoredQuantitySchema,
+  }),
+  z.strictObject({
+    kind: z.literal('RELOCATE_GROUP'),
+  }),
+  z.strictObject({
+    kind: z.literal('PLACE_REFUGE'),
+    beneficiaryContentIds: uniqueArray(contentIdSchema, 1),
+    suitabilityBonus: authoredQuantitySchema,
+    durationDays: safeIntegerSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('PLACE_EXCLOSURE'),
+    excludedContentIds: uniqueArray(contentIdSchema, 1),
+    durationDays: safeIntegerSchema,
   }),
 ]);
 

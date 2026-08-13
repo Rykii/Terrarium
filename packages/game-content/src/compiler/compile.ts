@@ -3,8 +3,10 @@ import {
   hashCanonical,
   type FixedPoint,
   type InitialWorld,
+  type InterventionEffectDefinition,
   type Sha256Hash,
   type SimulationContent,
+  type SimulationInterventionDefinition,
 } from '@terrarium/simulation-core';
 import type { ScienceSubject } from '@terrarium/science-data';
 
@@ -82,13 +84,50 @@ function compileTrigger(trigger: TriggerExpression): RuntimeTriggerExpression {
   }
 }
 
-function compileEffect(effect: ModelEffect): RuntimeModelEffect {
+function compileEffect(effect: ModelEffect): InterventionEffectDefinition {
   switch (effect.kind) {
     case 'CHANGE_ENVIRONMENT':
-      return { ...effect, delta: mustCompileQuantity(effect.delta) };
+      return { ...effect, delta: asCoreFixedPoint(mustCompileQuantity(effect.delta)) };
     case 'CHANGE_POPULATION':
-      return { ...effect, delta: mustCompileQuantity(effect.delta) };
+      return { ...effect, delta: asCoreFixedPoint(mustCompileQuantity(effect.delta)) };
+    case 'RELOCATE_GROUP':
+      return { kind: effect.kind };
+    case 'PLACE_REFUGE':
+      return {
+        kind: effect.kind,
+        beneficiaryContentIds: [...effect.beneficiaryContentIds].sort(compareText),
+        suitabilityBonus: asCoreFixedPoint(mustCompileQuantity(effect.suitabilityBonus)),
+        durationDays: effect.durationDays,
+      };
+    case 'PLACE_EXCLOSURE':
+      return {
+        kind: effect.kind,
+        excludedContentIds: [...effect.excludedContentIds].sort(compareText),
+        durationDays: effect.durationDays,
+      };
   }
+}
+
+function compileEffects(effects: readonly ModelEffect[]): readonly RuntimeModelEffect[] {
+  return effects
+    .map(compileEffect)
+    .sort((left, right) => compareText(canonicalSerialize(left), canonicalSerialize(right)));
+}
+
+function compileSimulationIntervention(
+  intervention: StudyDefinition['interventions'][number],
+): SimulationInterventionDefinition {
+  return {
+    interventionTypeId: intervention.id,
+    target: intervention.target === 'HEX' ? 'CELL' : intervention.target,
+    parameters: sortedBy(intervention.parameters, (parameter) => parameter.id).map((parameter) => ({
+      parameterId: parameter.id,
+      minimum: mustCompileQuantity(parameter.minimum).value,
+      maximum: mustCompileQuantity(parameter.maximum).value,
+      step: mustCompileQuantity(parameter.step).value,
+    })),
+    effects: compileEffects(intervention.modelEffects),
+  };
 }
 
 function compileOrganisms(
@@ -208,6 +247,9 @@ function compileSimulationContent(
       minimumPopulation: compileCoreFixedPoint(rule.minimumPopulation),
       maximumPopulation: compileCoreFixedPoint(rule.maximumPopulation),
     })),
+    interventions: sortedBy(study.interventions, (intervention) => intervention.id).map(
+      compileSimulationIntervention,
+    ),
   };
 }
 
@@ -277,7 +319,7 @@ function compileStudies(
               }),
             ),
             validationRule: compileTrigger(intervention.validationRule),
-            modelEffects: intervention.modelEffects.map(compileEffect),
+            modelEffects: compileEffects(intervention.modelEffects),
           }),
         ),
         constraints: sortedBy(study.constraints, (constraint) => constraint.id).map(
@@ -509,6 +551,7 @@ function hashPayload(bundle: CompiledContentBundle) {
               environmentVariables: study.simulationContent.environmentVariables,
               environmentProgressions: study.simulationContent.environmentProgressions,
               populationProgressions: study.simulationContent.populationProgressions,
+              interventions: study.simulationContent.interventions,
             },
           },
         ]),
