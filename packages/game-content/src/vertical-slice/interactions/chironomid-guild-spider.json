@@ -1,0 +1,38 @@
+{
+  "id": "interaction.study01.chironomid-guild-supports-spider",
+  "actorContentId": "organism.jp-paddy.chironomid-proxy",
+  "targetContentId": "organism.jp-paddy.spider",
+  "kind": "INDIRECT_EFFECT",
+  "evidenceClaimIds": ["claim.science.model-chironomid-spider-subsidy"],
+  "rule": {
+    "trigger": {
+      "kind": "COMPARE",
+      "operator": "GTE",
+      "left": {
+        "kind": "POPULATION",
+        "contentId": "organism.jp-paddy.chironomid-proxy"
+      },
+      "right": {
+        "kind": "CONSTANT",
+        "quantity": {
+          "value": 6,
+          "unit": "population_milli"
+        }
+      }
+    },
+    "effect": [
+      {
+        "kind": "CHANGE_POPULATION",
+        "contentId": "organism.jp-paddy.spider",
+        "target": "ALL_GROUPS",
+        "delta": {
+          "value": 0.25,
+          "unit": "population_milli"
+        }
+      }
+    ],
+    "delayDays": 1,
+    "priority": 60
+  },
+  "abstractionId": "abstraction.study01.guild-water-subsidy"
+}

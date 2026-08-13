@@ -1,0 +1,29 @@
+{
+  "id": "observation.study01.environment-water-retention",
+  "role": "ENVIRONMENTAL",
+  "trigger": {
+    "kind": "COMPARE",
+    "operator": "LTE",
+    "left": {
+      "kind": "ENVIRONMENT",
+      "variableId": "environment.study01.water",
+      "scope": "WORLD_AVERAGE"
+    },
+    "right": {
+      "kind": "CONSTANT",
+      "quantity": {
+        "value": 0.5,
+        "unit": "ratio"
+      }
+    }
+  },
+  "salience": 900,
+  "cooldownDays": 1,
+  "signalId": "signal.study01.water-retention-falling",
+  "presentation": {
+    "qualitativeText": "浅水区正在收缩，几处稻田格的水位已跨入更低等级。",
+    "trend": "FALLING",
+    "precision": "BANDED"
+  },
+  "publicClaimIds": ["claim.science.midge-paddy-functional-group"]
+}

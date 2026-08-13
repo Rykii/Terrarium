@@ -1,0 +1,32 @@
+{
+  "id": "observation.study01.biological-frog-stress",
+  "role": "BIOLOGICAL",
+  "trigger": {
+    "kind": "COMPARE",
+    "operator": "LTE",
+    "left": {
+      "kind": "POPULATION",
+      "contentId": "organism.jp-paddy.frog"
+    },
+    "right": {
+      "kind": "CONSTANT",
+      "quantity": {
+        "value": 3,
+        "unit": "population_milli"
+      }
+    }
+  },
+  "salience": 700,
+  "cooldownDays": 1,
+  "signalId": "signal.study01.frog-habitat-stress",
+  "presentation": {
+    "qualitativeText": "树蛙在静水边缘的活动线索正在减弱；当前观察不能指认某一种猎物为原因。",
+    "trend": "FALLING",
+    "precision": "QUALITATIVE"
+  },
+  "publicClaimIds": [
+    "claim.science.frog-habitat-breeding",
+    "claim.science.frog-water-retention",
+    "claim.science.frog-no-species-prey-edge"
+  ]
+}

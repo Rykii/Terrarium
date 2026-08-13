@@ -1,0 +1,29 @@
+{
+  "id": "observation.study01.environment-rice-water",
+  "role": "ENVIRONMENTAL",
+  "trigger": {
+    "kind": "COMPARE",
+    "operator": "LTE",
+    "left": {
+      "kind": "ENVIRONMENT",
+      "variableId": "environment.study01.water",
+      "scope": "WORLD_AVERAGE"
+    },
+    "right": {
+      "kind": "CONSTANT",
+      "quantity": {
+        "value": 0.55,
+        "unit": "ratio"
+      }
+    }
+  },
+  "salience": 820,
+  "cooldownDays": 1,
+  "signalId": "signal.study01.rice-water-stress",
+  "presentation": {
+    "qualitativeText": "稻株周围的保水正在变弱，但仅凭水位还不能判断植株变化的全部原因。",
+    "trend": "FALLING",
+    "precision": "BANDED"
+  },
+  "publicClaimIds": ["claim.science.rice-paddy-habitat"]
+}

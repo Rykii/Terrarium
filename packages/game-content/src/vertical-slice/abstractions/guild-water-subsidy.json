@@ -1,0 +1,13 @@
+{
+  "id": "abstraction.study01.guild-water-subsidy",
+  "evidenceClaimIds": [
+    "claim.science.midge-paddy-functional-group",
+    "claim.science.spider-eats-chironomids",
+    "claim.science.model-chironomid-spider-subsidy"
+  ],
+  "evidence": "Community-level drainage evidence and group-level spider diet evidence support a water-to-guild-to-prey direction.",
+  "model": "Retained shallow water supports a paddy chironomid guild whose modeled availability contributes to spider condition.",
+  "abstraction": "The guild has no species identity; water thresholds, emergence and conversion values are gameplay-only.",
+  "confidence": "MEDIUM",
+  "parameterClass": "GAMEPLAY_ONLY"
+}

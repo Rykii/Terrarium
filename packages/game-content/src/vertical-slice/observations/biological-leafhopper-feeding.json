@@ -1,0 +1,28 @@
+{
+  "id": "observation.study01.biological-leafhopper-feeding",
+  "role": "BIOLOGICAL",
+  "trigger": {
+    "kind": "COMPARE",
+    "operator": "GTE",
+    "left": {
+      "kind": "POPULATION",
+      "contentId": "organism.jp-paddy.leafhopper"
+    },
+    "right": {
+      "kind": "CONSTANT",
+      "quantity": {
+        "value": 12,
+        "unit": "population_milli"
+      }
+    }
+  },
+  "salience": 860,
+  "cooldownDays": 1,
+  "signalId": "signal.study01.leafhopper-feeding-rising",
+  "presentation": {
+    "qualitativeText": "稻株上的叶蝉活动与取食痕迹正在增加。",
+    "trend": "RISING",
+    "precision": "QUALITATIVE"
+  },
+  "publicClaimIds": ["claim.science.leafhopper-feeds-rice"]
+}

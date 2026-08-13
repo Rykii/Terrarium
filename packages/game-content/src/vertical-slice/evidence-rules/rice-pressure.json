@@ -1,0 +1,7 @@
+{
+  "id": "evidence-rule.study01.rice-pressure",
+  "hypothesisTag": "rice-condition-has-multiple-pressures",
+  "signalIds": ["signal.study01.rice-water-stress", "signal.study01.leafhopper-feeding-rising"],
+  "outcome": "SUPPORTED",
+  "minimumIndependentSignals": 2
+}

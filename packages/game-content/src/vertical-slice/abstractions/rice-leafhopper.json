@@ -1,0 +1,9 @@
+{
+  "id": "abstraction.study01.rice-leafhopper",
+  "evidenceClaimIds": ["claim.science.leafhopper-feeds-rice"],
+  "evidence": "Direct feeding evidence establishes use of rice vascular tissue.",
+  "model": "Aggregate leafhopper pressure reduces modeled rice condition.",
+  "abstraction": "Daily population pressure replaces continuous individual feeding.",
+  "confidence": "HIGH",
+  "parameterClass": "GAMEPLAY_ONLY"
+}

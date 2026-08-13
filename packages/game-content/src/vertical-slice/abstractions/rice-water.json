@@ -1,0 +1,9 @@
+{
+  "id": "abstraction.study01.rice-water",
+  "evidenceClaimIds": ["claim.science.rice-paddy-habitat"],
+  "evidence": "The focal rice stand is documented in an irrigated paddy habitat.",
+  "model": "Low modeled water reduces rice patch condition.",
+  "abstraction": "A daily qualitative water threshold replaces crop variety, management and measured water depth.",
+  "confidence": "HIGH",
+  "parameterClass": "GAMEPLAY_ONLY"
+}

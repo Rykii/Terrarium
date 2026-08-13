@@ -1,0 +1,39 @@
+{
+  "id": "interaction.study01.water-supports-rice",
+  "actorContentId": "organism.jp-paddy.rice",
+  "targetContentId": "organism.jp-paddy.rice",
+  "kind": "HABITAT_DEPENDENCY",
+  "evidenceClaimIds": ["claim.science.rice-paddy-habitat"],
+  "rule": {
+    "trigger": {
+      "kind": "COMPARE",
+      "operator": "LT",
+      "left": {
+        "kind": "ENVIRONMENT",
+        "variableId": "environment.study01.water",
+        "scope": "WORLD_AVERAGE"
+      },
+      "right": {
+        "kind": "CONSTANT",
+        "quantity": {
+          "value": 0.45,
+          "unit": "ratio"
+        }
+      }
+    },
+    "effect": [
+      {
+        "kind": "CHANGE_POPULATION",
+        "contentId": "organism.jp-paddy.rice",
+        "target": "ALL_GROUPS",
+        "delta": {
+          "value": -1.2,
+          "unit": "population_milli"
+        }
+      }
+    ],
+    "delayDays": 0,
+    "priority": 10
+  },
+  "abstractionId": "abstraction.study01.rice-water"
+}

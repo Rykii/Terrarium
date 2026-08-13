@@ -5,20 +5,51 @@
   "entityKind": "species",
   "scienceSubjectId": "taxon.jp.pardosa-pseudoannulata",
   "science": {
-    "claimIds": ["claim.science.spider-taxonomy", "claim.science.spider-japan-kanto-paddy", "claim.science.spider-microhabitat", "claim.science.spider-eats-leafhopper", "claim.science.spider-eats-chironomids"],
-    "playerFacts": [
-      { "text": "拟环纹豹蛛在东京水田有直接记录，常活动于稻株基部。", "claimIds": ["claim.science.spider-japan-kanto-paddy", "claim.science.spider-microhabitat"] },
-      { "text": "田间直接观察记录了它捕食黑尾叶蝉与摇蚊。", "claimIds": ["claim.science.spider-eats-leafhopper", "claim.science.spider-eats-chironomids"] }
+    "claimIds": [
+      "claim.science.spider-taxonomy",
+      "claim.science.spider-japan-kanto-paddy",
+      "claim.science.spider-microhabitat",
+      "claim.science.spider-eats-leafhopper",
+      "claim.science.spider-eats-chironomids"
     ],
-    "limitations": ["每日捕食上限和空间搜索半径均为游戏参数。", "摇蚊证据只到类群层级。"]
+    "playerFacts": [
+      {
+        "text": "拟环纹豹蛛在东京水田有直接记录，常活动于稻株基部。",
+        "claimIds": ["claim.science.spider-japan-kanto-paddy", "claim.science.spider-microhabitat"]
+      },
+      {
+        "text": "田间直接观察记录了它捕食黑尾叶蝉与摇蚊。",
+        "claimIds": [
+          "claim.science.spider-eats-leafhopper",
+          "claim.science.spider-eats-chironomids"
+        ]
+      }
+    ],
+    "limitations": ["每日捕食上限和空间搜索均为游戏参数。", "摇蚊证据只到类群层级。"]
   },
   "gameplay": {
     "role": "GROUND_HUNTING_PREDATOR",
     "parameters": {
-      "initialPopulationUnits": { "value": 5, "unit": "abstract population units", "classification": "GAMEPLAY_ONLY", "rationale": "Keeps predation detectable without automatically controlling consumers." },
-      "dailyPreyDemand": { "value": 0.25, "unit": "food index per population unit", "classification": "GAMEPLAY_ONLY", "rationale": "Combines maintenance and activity into one readable condition input." },
-      "leafhopperRemovalCapacity": { "value": 2.5, "unit": "population units per day", "classification": "GAMEPLAY_ONLY", "rationale": "Produces a visible but bounded trophic effect in Study 01." },
-      "searchRadius": { "value": 1, "unit": "hex", "classification": "GAMEPLAY_ONLY", "rationale": "Spatializes the rice-base observation on the 7x7 abstract grid." }
+      "initialPopulationUnits": {
+        "quantity": { "value": 5, "unit": "population_milli" },
+        "classification": "GAMEPLAY_ONLY",
+        "rationale": "Keeps predation detectable without automatically controlling consumers."
+      },
+      "dailyPreyDemand": {
+        "quantity": { "value": 0.25, "unit": "ratio" },
+        "classification": "GAMEPLAY_ONLY",
+        "rationale": "Combines maintenance and activity into one readable condition input."
+      },
+      "leafhopperRemovalCapacity": {
+        "quantity": { "value": 2.5, "unit": "population_milli" },
+        "classification": "GAMEPLAY_ONLY",
+        "rationale": "Produces a visible but bounded trophic effect in Study 01."
+      },
+      "localSearchWeight": {
+        "quantity": { "value": 1, "unit": "ratio" },
+        "classification": "GAMEPLAY_ONLY",
+        "rationale": "Represents local search on the abstract grid without assigning a real distance."
+      }
     }
   }
 }

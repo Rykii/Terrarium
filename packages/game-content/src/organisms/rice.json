@@ -5,20 +5,48 @@
   "entityKind": "species",
   "scienceSubjectId": "taxon.jp.oryza-sativa",
   "science": {
-    "claimIds": ["claim.science.rice-taxonomy", "claim.science.rice-japan-kanto", "claim.science.rice-paddy-habitat", "claim.science.model-rice-producer", "claim.science.leafhopper-feeds-rice"],
+    "claimIds": [
+      "claim.science.rice-taxonomy",
+      "claim.science.rice-japan-kanto",
+      "claim.science.rice-paddy-habitat",
+      "claim.science.model-rice-producer",
+      "claim.science.leafhopper-feeds-rice"
+    ],
     "playerFacts": [
-      { "text": "本生态箱中的水稻是浅水灌溉水田的主要生产者与结构植物。", "claimIds": ["claim.science.rice-paddy-habitat"] },
-      { "text": "黑尾叶蝉会用口针取食水稻的韧皮部和木质部汁液。", "claimIds": ["claim.science.leafhopper-feeds-rice"] }
+      {
+        "text": "本生态箱中的水稻是浅水灌溉水田的主要生产者与结构植物。",
+        "claimIds": ["claim.science.rice-paddy-habitat"]
+      },
+      {
+        "text": "黑尾叶蝉会用口针取食水稻的韧皮部和木质部汁液。",
+        "claimIds": ["claim.science.leafhopper-feeds-rice"]
+      }
     ],
     "limitations": ["品种差异、真实产量和农艺响应不在本模型范围内。"]
   },
   "gameplay": {
     "role": "PRODUCER_AND_HABITAT_STRUCTURE",
     "parameters": {
-      "initialPatchUnits": { "value": 24, "unit": "abstract patch units", "classification": "GAMEPLAY_ONLY", "rationale": "Provides a readable initial producer layer for a 10-15 minute study." },
-      "dailyGrowth": { "value": 0.08, "unit": "condition per day", "classification": "GAMEPLAY_ONLY", "rationale": "Makes water and herbivory effects visible within the compressed study." },
-      "dryStress": { "value": 0.12, "unit": "condition per dry day", "classification": "GAMEPLAY_ONLY", "rationale": "Creates a reversible short-study signal; it is not a crop coefficient." },
-      "leafhopperSensitivity": { "value": 0.07, "unit": "condition per pressure unit", "classification": "GAMEPLAY_ONLY", "rationale": "Turns the supported feeding direction into legible gameplay without claiming field damage rates." }
+      "initialPatchUnits": {
+        "quantity": { "value": 18, "unit": "population_milli" },
+        "classification": "GAMEPLAY_ONLY",
+        "rationale": "Creates a readable producer layer without representing plants per area."
+      },
+      "dailyGrowth": {
+        "quantity": { "value": 0.08, "unit": "ratio" },
+        "classification": "GAMEPLAY_ONLY",
+        "rationale": "Compresses growth into the four-day Study window."
+      },
+      "dryStress": {
+        "quantity": { "value": 0.12, "unit": "ratio" },
+        "classification": "GAMEPLAY_ONLY",
+        "rationale": "Creates a reversible short-study signal rather than a crop coefficient."
+      },
+      "leafhopperSensitivity": {
+        "quantity": { "value": 0.07, "unit": "ratio" },
+        "classification": "GAMEPLAY_ONLY",
+        "rationale": "Makes supported feeding direction legible without claiming field damage rates."
+      }
     }
   }
 }

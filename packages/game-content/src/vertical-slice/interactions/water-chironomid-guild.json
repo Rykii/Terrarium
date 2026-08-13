@@ -1,0 +1,39 @@
+{
+  "id": "interaction.study01.water-supports-chironomid-guild",
+  "actorContentId": "organism.jp-paddy.chironomid-proxy",
+  "targetContentId": "organism.jp-paddy.chironomid-proxy",
+  "kind": "HABITAT_DEPENDENCY",
+  "evidenceClaimIds": ["claim.science.midge-paddy-functional-group"],
+  "rule": {
+    "trigger": {
+      "kind": "COMPARE",
+      "operator": "LT",
+      "left": {
+        "kind": "ENVIRONMENT",
+        "variableId": "environment.study01.water",
+        "scope": "WORLD_AVERAGE"
+      },
+      "right": {
+        "kind": "CONSTANT",
+        "quantity": {
+          "value": 0.5,
+          "unit": "ratio"
+        }
+      }
+    },
+    "effect": [
+      {
+        "kind": "CHANGE_POPULATION",
+        "contentId": "organism.jp-paddy.chironomid-proxy",
+        "target": "ALL_GROUPS",
+        "delta": {
+          "value": -1.4,
+          "unit": "population_milli"
+        }
+      }
+    ],
+    "delayDays": 0,
+    "priority": 50
+  },
+  "abstractionId": "abstraction.study01.guild-water-subsidy"
+}

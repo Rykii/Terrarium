@@ -1,0 +1,31 @@
+{
+  "id": "observation.study01.biological-spider-traces",
+  "role": "BIOLOGICAL",
+  "trigger": {
+    "kind": "COMPARE",
+    "operator": "GTE",
+    "left": {
+      "kind": "POPULATION",
+      "contentId": "organism.jp-paddy.spider"
+    },
+    "right": {
+      "kind": "CONSTANT",
+      "quantity": {
+        "value": 5,
+        "unit": "population_milli"
+      }
+    }
+  },
+  "salience": 740,
+  "cooldownDays": 1,
+  "signalId": "signal.study01.spider-predation-traces",
+  "presentation": {
+    "qualitativeText": "稻株基部附近出现了更多捕食活动痕迹，但猎物来源需要与搭档的环境读数合看。",
+    "trend": "RISING",
+    "precision": "QUALITATIVE"
+  },
+  "publicClaimIds": [
+    "claim.science.spider-eats-leafhopper",
+    "claim.science.spider-eats-chironomids"
+  ]
+}

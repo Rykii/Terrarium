@@ -1,0 +1,12 @@
+{
+  "id": "abstraction.study01.spider-prey",
+  "evidenceClaimIds": [
+    "claim.science.spider-eats-leafhopper",
+    "claim.science.spider-eats-chironomids"
+  ],
+  "evidence": "Direct Kanto field observations record the spider taking leafhoppers and chironomids.",
+  "model": "Modeled spider pressure removes nearby units of each supported prey category.",
+  "abstraction": "Daily aggregate removal and grid proximity are gameplay values; chironomids remain a functional group.",
+  "confidence": "HIGH",
+  "parameterClass": "GAMEPLAY_ONLY"
+}

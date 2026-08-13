@@ -1,0 +1,39 @@
+{
+  "id": "interaction.study01.water-supports-frog",
+  "actorContentId": "organism.jp-paddy.frog",
+  "targetContentId": "organism.jp-paddy.frog",
+  "kind": "HABITAT_DEPENDENCY",
+  "evidenceClaimIds": ["claim.science.frog-habitat-breeding", "claim.science.frog-water-retention"],
+  "rule": {
+    "trigger": {
+      "kind": "COMPARE",
+      "operator": "LT",
+      "left": {
+        "kind": "ENVIRONMENT",
+        "variableId": "environment.study01.water",
+        "scope": "WORLD_AVERAGE"
+      },
+      "right": {
+        "kind": "CONSTANT",
+        "quantity": {
+          "value": 0.5,
+          "unit": "ratio"
+        }
+      }
+    },
+    "effect": [
+      {
+        "kind": "CHANGE_POPULATION",
+        "contentId": "organism.jp-paddy.frog",
+        "target": "ALL_GROUPS",
+        "delta": {
+          "value": -0.4,
+          "unit": "population_milli"
+        }
+      }
+    ],
+    "delayDays": 1,
+    "priority": 70
+  },
+  "abstractionId": "abstraction.study01.frog-water"
+}

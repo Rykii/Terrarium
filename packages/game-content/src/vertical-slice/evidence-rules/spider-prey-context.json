@@ -1,0 +1,11 @@
+{
+  "id": "evidence-rule.study01.spider-prey-context",
+  "hypothesisTag": "spider-response-needs-prey-context",
+  "signalIds": [
+    "signal.study01.guild-activity-falling",
+    "signal.study01.leafhopper-feeding-rising",
+    "signal.study01.spider-predation-traces"
+  ],
+  "outcome": "STRONGLY_SUPPORTED",
+  "minimumIndependentSignals": 3
+}

@@ -1,0 +1,38 @@
+{
+  "id": "interaction.study01.leafhopper-feeds-rice",
+  "actorContentId": "organism.jp-paddy.leafhopper",
+  "targetContentId": "organism.jp-paddy.rice",
+  "kind": "CONSUMPTION",
+  "evidenceClaimIds": ["claim.science.leafhopper-feeds-rice"],
+  "rule": {
+    "trigger": {
+      "kind": "COMPARE",
+      "operator": "GTE",
+      "left": {
+        "kind": "POPULATION",
+        "contentId": "organism.jp-paddy.leafhopper"
+      },
+      "right": {
+        "kind": "CONSTANT",
+        "quantity": {
+          "value": 8,
+          "unit": "population_milli"
+        }
+      }
+    },
+    "effect": [
+      {
+        "kind": "CHANGE_POPULATION",
+        "contentId": "organism.jp-paddy.rice",
+        "target": "ALL_GROUPS",
+        "delta": {
+          "value": -0.8,
+          "unit": "population_milli"
+        }
+      }
+    ],
+    "delayDays": 0,
+    "priority": 20
+  },
+  "abstractionId": "abstraction.study01.rice-leafhopper"
+}

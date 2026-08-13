@@ -1,0 +1,29 @@
+{
+  "id": "observation.study01.environment-soil-buffer",
+  "role": "ENVIRONMENTAL",
+  "trigger": {
+    "kind": "COMPARE",
+    "operator": "GTE",
+    "left": {
+      "kind": "ENVIRONMENT",
+      "variableId": "environment.study01.soil-moisture",
+      "scope": "WORLD_AVERAGE"
+    },
+    "right": {
+      "kind": "CONSTANT",
+      "quantity": {
+        "value": 0.5,
+        "unit": "ratio"
+      }
+    }
+  },
+  "salience": 620,
+  "cooldownDays": 1,
+  "signalId": "signal.study01.soil-buffer-present",
+  "presentation": {
+    "qualitativeText": "泥底仍保有湿润缓冲，水面变化尚未完全转成土壤干燥。",
+    "trend": "STABLE",
+    "precision": "BANDED"
+  },
+  "publicClaimIds": []
+}

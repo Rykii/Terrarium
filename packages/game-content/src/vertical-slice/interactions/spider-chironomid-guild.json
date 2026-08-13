@@ -1,0 +1,38 @@
+{
+  "id": "interaction.study01.spider-predates-chironomid-guild",
+  "actorContentId": "organism.jp-paddy.spider",
+  "targetContentId": "organism.jp-paddy.chironomid-proxy",
+  "kind": "PREDATION",
+  "evidenceClaimIds": ["claim.science.spider-eats-chironomids"],
+  "rule": {
+    "trigger": {
+      "kind": "COMPARE",
+      "operator": "GT",
+      "left": {
+        "kind": "POPULATION",
+        "contentId": "organism.jp-paddy.spider"
+      },
+      "right": {
+        "kind": "CONSTANT",
+        "quantity": {
+          "value": 3,
+          "unit": "population_milli"
+        }
+      }
+    },
+    "effect": [
+      {
+        "kind": "CHANGE_POPULATION",
+        "contentId": "organism.jp-paddy.chironomid-proxy",
+        "target": "ALL_GROUPS",
+        "delta": {
+          "value": -0.5,
+          "unit": "population_milli"
+        }
+      }
+    ],
+    "delayDays": 0,
+    "priority": 40
+  },
+  "abstractionId": "abstraction.study01.spider-prey"
+}

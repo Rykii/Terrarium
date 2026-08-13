@@ -1,0 +1,7 @@
+{
+  "id": "evidence-rule.study01.frog-water",
+  "hypothesisTag": "retained-water-supports-frog-habitat",
+  "signalIds": ["signal.study01.water-retention-falling", "signal.study01.frog-habitat-stress"],
+  "outcome": "WEAKLY_SUPPORTED",
+  "minimumIndependentSignals": 2
+}

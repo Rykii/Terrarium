@@ -1,0 +1,29 @@
+{
+  "id": "observation.study01.environment-warming-light",
+  "role": "ENVIRONMENTAL",
+  "trigger": {
+    "kind": "COMPARE",
+    "operator": "GT",
+    "left": {
+      "kind": "ENVIRONMENT",
+      "variableId": "environment.study01.temperature",
+      "scope": "WORLD_AVERAGE"
+    },
+    "right": {
+      "kind": "CONSTANT",
+      "quantity": {
+        "value": 26,
+        "unit": "celsius_milli"
+      }
+    }
+  },
+  "salience": 500,
+  "cooldownDays": 1,
+  "signalId": "signal.study01.warming-light",
+  "presentation": {
+    "qualitativeText": "明亮格的模型温度正在上移；这是一条环境背景线索，不单独给出生物归因。",
+    "trend": "RISING",
+    "precision": "BANDED"
+  },
+  "publicClaimIds": []
+}

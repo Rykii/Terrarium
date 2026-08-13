@@ -1,0 +1,9 @@
+{
+  "id": "abstraction.study01.frog-water",
+  "evidenceClaimIds": ["claim.science.frog-habitat-breeding", "claim.science.frog-water-retention"],
+  "evidence": "Natural-history and Kanto field evidence support still-water breeding habitat and paddy water retention.",
+  "model": "Low retained water reduces modeled frog habitat condition.",
+  "abstraction": "Daily suitability and response magnitude compress habitat use and do not predict recruitment.",
+  "confidence": "HIGH",
+  "parameterClass": "GAMEPLAY_ONLY"
+}

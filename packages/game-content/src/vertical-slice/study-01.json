@@ -1,0 +1,2518 @@
+{
+  "id": "study.jp-paddy.living-paddy",
+  "title": "活着的水田",
+  "researchQuestion": "在有限人工干预下，这个微型水田生态系统能否维持稳定？",
+  "observationPeriodDays": 4,
+  "roster": [
+    {
+      "slotId": "slot.jp-paddy.rice",
+      "entityContentId": "organism.jp-paddy.rice",
+      "initialGroupId": "group.study01.rice",
+      "initialCellId": "cell.study01.c3-r3",
+      "initialPopulation": {
+        "value": 18,
+        "unit": "population_milli"
+      },
+      "allowed": true
+    },
+    {
+      "slotId": "slot.jp-paddy.leafhopper",
+      "entityContentId": "organism.jp-paddy.leafhopper",
+      "initialGroupId": "group.study01.leafhopper",
+      "initialCellId": "cell.study01.c3-r3",
+      "initialPopulation": {
+        "value": 11,
+        "unit": "population_milli"
+      },
+      "allowed": true
+    },
+    {
+      "slotId": "slot.jp-paddy.chironomid",
+      "entityContentId": "organism.jp-paddy.chironomid-proxy",
+      "initialGroupId": "group.study01.chironomid-guild",
+      "initialCellId": "cell.study01.c1-r4",
+      "initialPopulation": {
+        "value": 10,
+        "unit": "population_milli"
+      },
+      "allowed": true
+    },
+    {
+      "slotId": "slot.jp-paddy.spider",
+      "entityContentId": "organism.jp-paddy.spider",
+      "initialGroupId": "group.study01.spider",
+      "initialCellId": "cell.study01.c3-r4",
+      "initialPopulation": {
+        "value": 5,
+        "unit": "population_milli"
+      },
+      "allowed": true
+    },
+    {
+      "slotId": "slot.jp-paddy.frog",
+      "entityContentId": "organism.jp-paddy.frog",
+      "initialGroupId": "group.study01.frog",
+      "initialCellId": "cell.study01.c4-r5",
+      "initialPopulation": {
+        "value": 3,
+        "unit": "population_milli"
+      },
+      "allowed": true
+    }
+  ],
+  "grid": {
+    "layout": "HEX_ODD_R",
+    "width": 7,
+    "height": 7,
+    "cells": [
+      {
+        "cellId": "cell.study01.c0-r0",
+        "coordinate": {
+          "column": 0,
+          "row": 0
+        },
+        "terrain": "BANK",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.22,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.35,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.84,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c1-r0",
+        "coordinate": {
+          "column": 1,
+          "row": 0
+        },
+        "terrain": "BANK",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.22,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.35,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.84,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c2-r0",
+        "coordinate": {
+          "column": 2,
+          "row": 0
+        },
+        "terrain": "VEGETATION",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.48,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.62,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.55,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c3-r0",
+        "coordinate": {
+          "column": 3,
+          "row": 0
+        },
+        "terrain": "VEGETATION",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.48,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.62,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.55,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c4-r0",
+        "coordinate": {
+          "column": 4,
+          "row": 0
+        },
+        "terrain": "VEGETATION",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.48,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.62,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.55,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c5-r0",
+        "coordinate": {
+          "column": 5,
+          "row": 0
+        },
+        "terrain": "BANK",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.22,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.35,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.84,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c6-r0",
+        "coordinate": {
+          "column": 6,
+          "row": 0
+        },
+        "terrain": "BANK",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.22,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.35,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.84,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c0-r1",
+        "coordinate": {
+          "column": 0,
+          "row": 1
+        },
+        "terrain": "DITCH",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.82,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.86,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.78,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c1-r1",
+        "coordinate": {
+          "column": 1,
+          "row": 1
+        },
+        "terrain": "SHALLOW_WATER",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.72,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.82,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.8,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c2-r1",
+        "coordinate": {
+          "column": 2,
+          "row": 1
+        },
+        "terrain": "SHALLOW_WATER",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.72,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.82,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.8,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c3-r1",
+        "coordinate": {
+          "column": 3,
+          "row": 1
+        },
+        "terrain": "RICE",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.58,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.7,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.72,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c4-r1",
+        "coordinate": {
+          "column": 4,
+          "row": 1
+        },
+        "terrain": "RICE",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.58,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.7,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.72,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c5-r1",
+        "coordinate": {
+          "column": 5,
+          "row": 1
+        },
+        "terrain": "MUD",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.38,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.56,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.82,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c6-r1",
+        "coordinate": {
+          "column": 6,
+          "row": 1
+        },
+        "terrain": "BANK",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.22,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.35,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.84,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c0-r2",
+        "coordinate": {
+          "column": 0,
+          "row": 2
+        },
+        "terrain": "DITCH",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.82,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.86,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.78,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.5,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c1-r2",
+        "coordinate": {
+          "column": 1,
+          "row": 2
+        },
+        "terrain": "SHALLOW_WATER",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.72,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.82,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.8,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.5,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c2-r2",
+        "coordinate": {
+          "column": 2,
+          "row": 2
+        },
+        "terrain": "RICE",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.58,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.7,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.72,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.5,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c3-r2",
+        "coordinate": {
+          "column": 3,
+          "row": 2
+        },
+        "terrain": "RICE",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.58,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.7,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.72,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.5,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c4-r2",
+        "coordinate": {
+          "column": 4,
+          "row": 2
+        },
+        "terrain": "RICE",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.58,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.7,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.72,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.5,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c5-r2",
+        "coordinate": {
+          "column": 5,
+          "row": 2
+        },
+        "terrain": "MUD",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.38,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.56,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.82,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.5,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c6-r2",
+        "coordinate": {
+          "column": 6,
+          "row": 2
+        },
+        "terrain": "BANK",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.22,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.35,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.84,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.5,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c0-r3",
+        "coordinate": {
+          "column": 0,
+          "row": 3
+        },
+        "terrain": "DITCH",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.82,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.86,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.78,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.75,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c1-r3",
+        "coordinate": {
+          "column": 1,
+          "row": 3
+        },
+        "terrain": "SHALLOW_WATER",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.72,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.82,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.8,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.75,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c2-r3",
+        "coordinate": {
+          "column": 2,
+          "row": 3
+        },
+        "terrain": "RICE",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.58,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.7,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.72,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.75,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c3-r3",
+        "coordinate": {
+          "column": 3,
+          "row": 3
+        },
+        "terrain": "RICE",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.58,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.7,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.72,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.75,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c4-r3",
+        "coordinate": {
+          "column": 4,
+          "row": 3
+        },
+        "terrain": "RICE",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.58,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.7,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.72,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.75,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c5-r3",
+        "coordinate": {
+          "column": 5,
+          "row": 3
+        },
+        "terrain": "MUD",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.38,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.56,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.82,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.75,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c6-r3",
+        "coordinate": {
+          "column": 6,
+          "row": 3
+        },
+        "terrain": "BANK",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.22,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.35,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.84,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 25.75,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c0-r4",
+        "coordinate": {
+          "column": 0,
+          "row": 4
+        },
+        "terrain": "DITCH",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.82,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.86,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.78,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c1-r4",
+        "coordinate": {
+          "column": 1,
+          "row": 4
+        },
+        "terrain": "SHALLOW_WATER",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.72,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.82,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.8,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c2-r4",
+        "coordinate": {
+          "column": 2,
+          "row": 4
+        },
+        "terrain": "RICE",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.58,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.7,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.72,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c3-r4",
+        "coordinate": {
+          "column": 3,
+          "row": 4
+        },
+        "terrain": "RICE",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.58,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.7,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.72,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c4-r4",
+        "coordinate": {
+          "column": 4,
+          "row": 4
+        },
+        "terrain": "VEGETATION",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.48,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.62,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.55,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c5-r4",
+        "coordinate": {
+          "column": 5,
+          "row": 4
+        },
+        "terrain": "MUD",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.38,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.56,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.82,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c6-r4",
+        "coordinate": {
+          "column": 6,
+          "row": 4
+        },
+        "terrain": "BANK",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.22,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.35,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.84,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c0-r5",
+        "coordinate": {
+          "column": 0,
+          "row": 5
+        },
+        "terrain": "DITCH",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.82,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.86,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.78,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26.25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c1-r5",
+        "coordinate": {
+          "column": 1,
+          "row": 5
+        },
+        "terrain": "SHALLOW_WATER",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.72,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.82,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.8,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26.25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c2-r5",
+        "coordinate": {
+          "column": 2,
+          "row": 5
+        },
+        "terrain": "MUD",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.38,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.56,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.82,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26.25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c3-r5",
+        "coordinate": {
+          "column": 3,
+          "row": 5
+        },
+        "terrain": "VEGETATION",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.48,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.62,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.55,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26.25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c4-r5",
+        "coordinate": {
+          "column": 4,
+          "row": 5
+        },
+        "terrain": "VEGETATION",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.48,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.62,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.55,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26.25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c5-r5",
+        "coordinate": {
+          "column": 5,
+          "row": 5
+        },
+        "terrain": "MUD",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.38,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.56,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.82,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26.25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c6-r5",
+        "coordinate": {
+          "column": 6,
+          "row": 5
+        },
+        "terrain": "BANK",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.22,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.35,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.84,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26.25,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c0-r6",
+        "coordinate": {
+          "column": 0,
+          "row": 6
+        },
+        "terrain": "BANK",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.22,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.35,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.84,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26.5,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c1-r6",
+        "coordinate": {
+          "column": 1,
+          "row": 6
+        },
+        "terrain": "BANK",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.22,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.35,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.84,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26.5,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c2-r6",
+        "coordinate": {
+          "column": 2,
+          "row": 6
+        },
+        "terrain": "BANK",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.22,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.35,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.84,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26.5,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c3-r6",
+        "coordinate": {
+          "column": 3,
+          "row": 6
+        },
+        "terrain": "BANK",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.22,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.35,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.84,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26.5,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c4-r6",
+        "coordinate": {
+          "column": 4,
+          "row": 6
+        },
+        "terrain": "BANK",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.22,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.35,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.84,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26.5,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c5-r6",
+        "coordinate": {
+          "column": 5,
+          "row": 6
+        },
+        "terrain": "BANK",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.22,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.35,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.84,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26.5,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      },
+      {
+        "cellId": "cell.study01.c6-r6",
+        "coordinate": {
+          "column": 6,
+          "row": 6
+        },
+        "terrain": "BANK",
+        "environment": [
+          {
+            "variableId": "environment.study01.water",
+            "value": {
+              "value": 0.22,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.soil-moisture",
+            "value": {
+              "value": 0.35,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.light",
+            "value": {
+              "value": 0.84,
+              "unit": "ratio"
+            }
+          },
+          {
+            "variableId": "environment.study01.temperature",
+            "value": {
+              "value": 26.5,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "initialEnvironment": {
+    "variables": [
+      {
+        "variableId": "environment.study01.water",
+        "unit": "ratio",
+        "minimum": {
+          "value": 0,
+          "unit": "ratio"
+        },
+        "maximum": {
+          "value": 1,
+          "unit": "ratio"
+        },
+        "bands": [
+          {
+            "band": "VERY_LOW",
+            "maximumInclusive": {
+              "value": 0.2,
+              "unit": "ratio"
+            }
+          },
+          {
+            "band": "LOW",
+            "maximumInclusive": {
+              "value": 0.4,
+              "unit": "ratio"
+            }
+          },
+          {
+            "band": "BALANCED",
+            "maximumInclusive": {
+              "value": 0.65,
+              "unit": "ratio"
+            }
+          },
+          {
+            "band": "HIGH",
+            "maximumInclusive": {
+              "value": 0.85,
+              "unit": "ratio"
+            }
+          },
+          {
+            "band": "FLOODED",
+            "maximumInclusive": {
+              "value": 1,
+              "unit": "ratio"
+            }
+          }
+        ]
+      },
+      {
+        "variableId": "environment.study01.soil-moisture",
+        "unit": "ratio",
+        "minimum": {
+          "value": 0,
+          "unit": "ratio"
+        },
+        "maximum": {
+          "value": 1,
+          "unit": "ratio"
+        },
+        "bands": [
+          {
+            "band": "DRY",
+            "maximumInclusive": {
+              "value": 0.25,
+              "unit": "ratio"
+            }
+          },
+          {
+            "band": "DAMP",
+            "maximumInclusive": {
+              "value": 0.5,
+              "unit": "ratio"
+            }
+          },
+          {
+            "band": "MOIST",
+            "maximumInclusive": {
+              "value": 0.75,
+              "unit": "ratio"
+            }
+          },
+          {
+            "band": "SATURATED",
+            "maximumInclusive": {
+              "value": 1,
+              "unit": "ratio"
+            }
+          }
+        ]
+      },
+      {
+        "variableId": "environment.study01.light",
+        "unit": "ratio",
+        "minimum": {
+          "value": 0,
+          "unit": "ratio"
+        },
+        "maximum": {
+          "value": 1,
+          "unit": "ratio"
+        },
+        "bands": [
+          {
+            "band": "SHADED",
+            "maximumInclusive": {
+              "value": 0.35,
+              "unit": "ratio"
+            }
+          },
+          {
+            "band": "MIXED",
+            "maximumInclusive": {
+              "value": 0.7,
+              "unit": "ratio"
+            }
+          },
+          {
+            "band": "BRIGHT",
+            "maximumInclusive": {
+              "value": 1,
+              "unit": "ratio"
+            }
+          }
+        ]
+      },
+      {
+        "variableId": "environment.study01.temperature",
+        "unit": "celsius_milli",
+        "minimum": {
+          "value": 10,
+          "unit": "celsius_milli"
+        },
+        "maximum": {
+          "value": 40,
+          "unit": "celsius_milli"
+        },
+        "bands": [
+          {
+            "band": "COOL",
+            "maximumInclusive": {
+              "value": 20,
+              "unit": "celsius_milli"
+            }
+          },
+          {
+            "band": "MILD",
+            "maximumInclusive": {
+              "value": 27,
+              "unit": "celsius_milli"
+            }
+          },
+          {
+            "band": "WARM",
+            "maximumInclusive": {
+              "value": 33,
+              "unit": "celsius_milli"
+            }
+          },
+          {
+            "band": "HOT",
+            "maximumInclusive": {
+              "value": 40,
+              "unit": "celsius_milli"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "simulationRules": {
+    "environmentProgressions": [
+      {
+        "ruleId": "rule.study01.water-drawdown",
+        "variableId": "environment.study01.water",
+        "targetCellIds": ["cell.study01.c1-r4", "cell.study01.c3-r3", "cell.study01.c4-r5"],
+        "deltaPerDay": {
+          "value": -0.06,
+          "unit": "ratio"
+        }
+      },
+      {
+        "ruleId": "rule.study01.soil-drying",
+        "variableId": "environment.study01.soil-moisture",
+        "targetCellIds": ["cell.study01.c3-r3"],
+        "deltaPerDay": {
+          "value": -0.03,
+          "unit": "ratio"
+        }
+      },
+      {
+        "ruleId": "rule.study01.light-opening",
+        "variableId": "environment.study01.light",
+        "targetCellIds": ["cell.study01.c3-r3"],
+        "deltaPerDay": {
+          "value": 0.02,
+          "unit": "ratio"
+        }
+      },
+      {
+        "ruleId": "rule.study01.temperature-rise",
+        "variableId": "environment.study01.temperature",
+        "targetCellIds": ["cell.study01.c3-r3"],
+        "deltaPerDay": {
+          "value": 0.5,
+          "unit": "celsius_milli"
+        }
+      }
+    ],
+    "populationProgressions": [
+      {
+        "ruleId": "rule.study01.rice-pressure-shell",
+        "stage": "MORTALITY",
+        "targetContentId": "organism.jp-paddy.rice",
+        "magnitudePerDay": {
+          "value": 0.4,
+          "unit": "population_milli"
+        },
+        "minimumPopulation": {
+          "value": 0,
+          "unit": "population_milli"
+        },
+        "maximumPopulation": {
+          "value": 24,
+          "unit": "population_milli"
+        }
+      },
+      {
+        "ruleId": "rule.study01.leafhopper-growth-shell",
+        "stage": "REPRODUCTION",
+        "targetContentId": "organism.jp-paddy.leafhopper",
+        "magnitudePerDay": {
+          "value": 0.8,
+          "unit": "population_milli"
+        },
+        "minimumPopulation": {
+          "value": 0,
+          "unit": "population_milli"
+        },
+        "maximumPopulation": {
+          "value": 24,
+          "unit": "population_milli"
+        }
+      },
+      {
+        "ruleId": "rule.study01.chironomid-decline-shell",
+        "stage": "MORTALITY",
+        "targetContentId": "organism.jp-paddy.chironomid-proxy",
+        "magnitudePerDay": {
+          "value": 0.9,
+          "unit": "population_milli"
+        },
+        "minimumPopulation": {
+          "value": 0,
+          "unit": "population_milli"
+        },
+        "maximumPopulation": {
+          "value": 20,
+          "unit": "population_milli"
+        }
+      },
+      {
+        "ruleId": "rule.study01.spider-response-shell",
+        "stage": "REPRODUCTION",
+        "targetContentId": "organism.jp-paddy.spider",
+        "magnitudePerDay": {
+          "value": 0.25,
+          "unit": "population_milli"
+        },
+        "minimumPopulation": {
+          "value": 0,
+          "unit": "population_milli"
+        },
+        "maximumPopulation": {
+          "value": 12,
+          "unit": "population_milli"
+        }
+      },
+      {
+        "ruleId": "rule.study01.frog-stress-shell",
+        "stage": "MORTALITY",
+        "targetContentId": "organism.jp-paddy.frog",
+        "magnitudePerDay": {
+          "value": 0.15,
+          "unit": "population_milli"
+        },
+        "minimumPopulation": {
+          "value": 0,
+          "unit": "population_milli"
+        },
+        "maximumPopulation": {
+          "value": 8,
+          "unit": "population_milli"
+        }
+      }
+    ]
+  },
+  "interventions": [
+    {
+      "id": "intervention.environment.irrigate-patch",
+      "role": "ENVIRONMENTAL",
+      "target": "HEX",
+      "capacityCost": 1,
+      "parameters": [],
+      "validationRule": {
+        "kind": "ALWAYS"
+      },
+      "modelEffects": [
+        {
+          "kind": "CHANGE_ENVIRONMENT",
+          "variableId": "environment.study01.water",
+          "target": "SELECTED_HEX",
+          "delta": {
+            "value": 0.2,
+            "unit": "ratio"
+          }
+        }
+      ],
+      "playerText": "为一个局部格补充浅水。"
+    },
+    {
+      "id": "intervention.environment.drain-patch",
+      "role": "ENVIRONMENTAL",
+      "target": "HEX",
+      "capacityCost": 1,
+      "parameters": [],
+      "validationRule": {
+        "kind": "ALWAYS"
+      },
+      "modelEffects": [
+        {
+          "kind": "CHANGE_ENVIRONMENT",
+          "variableId": "environment.study01.water",
+          "target": "SELECTED_HEX",
+          "delta": {
+            "value": -0.2,
+            "unit": "ratio"
+          }
+        }
+      ],
+      "playerText": "降低一个局部格的水位。"
+    },
+    {
+      "id": "intervention.environment.shade-patch",
+      "role": "ENVIRONMENTAL",
+      "target": "HEX",
+      "capacityCost": 1,
+      "parameters": [],
+      "validationRule": {
+        "kind": "ALWAYS"
+      },
+      "modelEffects": [
+        {
+          "kind": "CHANGE_ENVIRONMENT",
+          "variableId": "environment.study01.light",
+          "target": "SELECTED_HEX",
+          "delta": {
+            "value": -0.25,
+            "unit": "ratio"
+          }
+        }
+      ],
+      "playerText": "为一个局部格增加临时遮阴。"
+    },
+    {
+      "id": "intervention.environment.no-intervention",
+      "role": "ENVIRONMENTAL",
+      "target": "WORLD",
+      "capacityCost": 0,
+      "parameters": [],
+      "validationRule": {
+        "kind": "ALWAYS"
+      },
+      "modelEffects": [],
+      "playerText": "今日保留环境状态，不进行干预。"
+    },
+    {
+      "id": "intervention.biological.relocate-cluster",
+      "role": "BIOLOGICAL",
+      "target": "ORGANISM_GROUP",
+      "capacityCost": 1,
+      "parameters": [],
+      "validationRule": {
+        "kind": "ALWAYS"
+      },
+      "modelEffects": [
+        {
+          "kind": "RELOCATE_GROUP"
+        }
+      ],
+      "playerText": "将一个可移动群体迁到另一个合法格。"
+    },
+    {
+      "id": "intervention.biological.place-refuge",
+      "role": "BIOLOGICAL",
+      "target": "HEX",
+      "capacityCost": 1,
+      "parameters": [],
+      "validationRule": {
+        "kind": "ALWAYS"
+      },
+      "modelEffects": [
+        {
+          "kind": "PLACE_REFUGE",
+          "beneficiaryContentIds": ["organism.jp-paddy.frog", "organism.jp-paddy.spider"],
+          "suitabilityBonus": {
+            "value": 0.2,
+            "unit": "ratio"
+          },
+          "durationDays": 2
+        }
+      ],
+      "playerText": "放置两日的临时栖息结构。"
+    },
+    {
+      "id": "intervention.biological.temporary-exclosure",
+      "role": "BIOLOGICAL",
+      "target": "HEX",
+      "capacityCost": 2,
+      "parameters": [],
+      "validationRule": {
+        "kind": "ALWAYS"
+      },
+      "modelEffects": [
+        {
+          "kind": "PLACE_EXCLOSURE",
+          "excludedContentIds": [
+            "organism.jp-paddy.chironomid-proxy",
+            "organism.jp-paddy.leafhopper"
+          ],
+          "durationDays": 1
+        }
+      ],
+      "playerText": "在一个格放置一日临时隔离结构。"
+    },
+    {
+      "id": "intervention.biological.no-intervention",
+      "role": "BIOLOGICAL",
+      "target": "WORLD",
+      "capacityCost": 0,
+      "parameters": [],
+      "validationRule": {
+        "kind": "ALWAYS"
+      },
+      "modelEffects": [],
+      "playerText": "今日保留生物群体位置与结构，不进行干预。"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "constraint.study01.four-observation-days",
+      "rule": {
+        "kind": "COMPARE",
+        "operator": "LTE",
+        "left": {
+          "kind": "DAY"
+        },
+        "right": {
+          "kind": "CONSTANT",
+          "quantity": {
+            "value": 4,
+            "unit": "day"
+          }
+        }
+      },
+      "message": "Study 01 只包含四个观察日。"
+    }
+  ],
+  "outcomeRules": [
+    {
+      "id": "outcome-rule.study01.collapsed",
+      "outcome": "COLLAPSED",
+      "terminal": true,
+      "priority": 10,
+      "when": {
+        "kind": "COMPARE",
+        "operator": "LTE",
+        "left": {
+          "kind": "POPULATION",
+          "contentId": "organism.jp-paddy.rice"
+        },
+        "right": {
+          "kind": "CONSTANT",
+          "quantity": {
+            "value": 5,
+            "unit": "population_milli"
+          }
+        }
+      },
+      "reasonIds": ["reason.study01.rice-condition-collapsed"]
+    },
+    {
+      "id": "outcome-rule.study01.declining",
+      "outcome": "DECLINING",
+      "terminal": true,
+      "priority": 20,
+      "when": {
+        "kind": "COMPARE",
+        "operator": "LTE",
+        "left": {
+          "kind": "POPULATION",
+          "contentId": "organism.jp-paddy.chironomid-proxy"
+        },
+        "right": {
+          "kind": "CONSTANT",
+          "quantity": {
+            "value": 4,
+            "unit": "population_milli"
+          }
+        }
+      },
+      "reasonIds": ["reason.study01.guild-and-water-declining"]
+    },
+    {
+      "id": "outcome-rule.study01.recovering",
+      "outcome": "RECOVERING",
+      "terminal": true,
+      "priority": 30,
+      "when": {
+        "kind": "COMPARE",
+        "operator": "LTE",
+        "left": {
+          "kind": "POPULATION",
+          "contentId": "organism.jp-paddy.leafhopper"
+        },
+        "right": {
+          "kind": "CONSTANT",
+          "quantity": {
+            "value": 8,
+            "unit": "population_milli"
+          }
+        }
+      },
+      "reasonIds": ["reason.study01.consumer-pressure-recovering"]
+    },
+    {
+      "id": "outcome-rule.study01.stable",
+      "outcome": "STABLE",
+      "terminal": true,
+      "priority": 40,
+      "when": {
+        "kind": "COMPARE",
+        "operator": "GTE",
+        "left": {
+          "kind": "POPULATION",
+          "contentId": "organism.jp-paddy.rice"
+        },
+        "right": {
+          "kind": "CONSTANT",
+          "quantity": {
+            "value": 14,
+            "unit": "population_milli"
+          }
+        }
+      },
+      "reasonIds": ["reason.study01.key-indicators-stable"]
+    },
+    {
+      "id": "outcome-rule.study01.inconclusive",
+      "outcome": "INCONCLUSIVE",
+      "terminal": true,
+      "priority": 100,
+      "when": {
+        "kind": "ALWAYS"
+      },
+      "reasonIds": ["reason.study01.evidence-inconclusive"]
+    }
+  ],
+  "observationTemplateIds": [
+    "observation.study01.environment-water-retention",
+    "observation.study01.environment-rice-water",
+    "observation.study01.environment-soil-buffer",
+    "observation.study01.environment-warming-light",
+    "observation.study01.biological-guild-decline",
+    "observation.study01.biological-leafhopper-feeding",
+    "observation.study01.biological-spider-traces",
+    "observation.study01.biological-frog-stress"
+  ],
+  "evidenceRuleIds": [
+    "evidence-rule.study01.water-guild",
+    "evidence-rule.study01.rice-pressure",
+    "evidence-rule.study01.spider-prey-context",
+    "evidence-rule.study01.frog-water"
+  ]
+}

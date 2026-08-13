@@ -1,0 +1,28 @@
+{
+  "id": "observation.study01.biological-guild-decline",
+  "role": "BIOLOGICAL",
+  "trigger": {
+    "kind": "COMPARE",
+    "operator": "LTE",
+    "left": {
+      "kind": "POPULATION",
+      "contentId": "organism.jp-paddy.chironomid-proxy"
+    },
+    "right": {
+      "kind": "CONSTANT",
+      "quantity": {
+        "value": 8,
+        "unit": "population_milli"
+      }
+    }
+  },
+  "salience": 920,
+  "cooldownDays": 1,
+  "signalId": "signal.study01.guild-activity-falling",
+  "presentation": {
+    "qualitativeText": "水田摇蚊功能群的活动热点正在减少，变化集中在浅水边缘。",
+    "trend": "FALLING",
+    "precision": "QUALITATIVE"
+  },
+  "publicClaimIds": ["claim.science.midge-paddy-functional-group"]
+}
