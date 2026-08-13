@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  required:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint
+      - run: >-
+          pnpm exec prettier --check apps/web/index.html apps/web/vite.config.ts
+          apps/web/src/bootstrap.tsx apps/web/src/vite-env.d.ts deployment/vite.config.mts
+          deployment/verify-production-artifacts.mjs deployment/compose.yaml .github/workflows/ci.yml
+          docs/operations/MVP_DEPLOYMENT.md
+      - run: pnpm run typecheck
+      - run: pnpm run validate:content
+      - run: pnpm run check:cycles
+      - run: pnpm run test
+      - run: pnpm exec vitest run --config tests/integration/vitest.config.ts
+      - run: pnpm exec vite build --config deployment/vite.config.mts
+      - run: pnpm --dir apps/web exec vite build
+      - run: node deployment/verify-production-artifacts.mjs

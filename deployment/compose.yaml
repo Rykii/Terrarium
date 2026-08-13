@@ -1,0 +1,27 @@
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+      target: server
+    environment:
+      HOST: 0.0.0.0
+      PORT: 2567
+      INVITE_WEB_ORIGIN: ${INVITE_WEB_ORIGIN:?set the public HTTPS origin, for example https://terrarium.example}
+    expose:
+      - '2567'
+    stop_grace_period: 20s
+
+  proxy:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+      target: proxy
+    depends_on:
+      server:
+        condition: service_started
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ${TLS_CERT_DIR:?set a directory containing fullchain.pem and privkey.pem}:/etc/nginx/tls:ro
