@@ -93,11 +93,13 @@ flowchart BT
 | `simulation-core` | `resolveDay`、状态机不变量、生态规则、domain events、Study 评估 | React、Phaser、DOM、WebSocket、Colyseus、Node API、数据库、日志、系统时间、`Math.random()` |
 | `science-data` | taxonomy、habitat、diet、interaction、evidence、gate 与来源完整性 | 游戏数值、Study 胜负、UI 文案推断、simulation imports |
 | `game-content` | 可玩实体、平衡、Study、观察模板、证据映射；编译 `SimulationContent` | 网络 schema、React/Phaser、服务端生命周期；把 gameplay-only 值宣称为科学事实 |
-| `game-protocol` | Zod 输入、Colyseus Schema 投影、消息名、错误码和版本常量 | 生态计算、内容加载、app imports；从 server 源码做跨 app 类型导入 |
+| `game-protocol` | Zod 输入、Colyseus Schema 投影、消息名、错误码和版本常量；以 `/client` 提供无 decorator 的 web 入口 | 生态计算、内容加载、app imports；从 server 源码做跨 app 类型导入 |
 | `ui-system` | 通用 tokens、布局、控件、a11y primitives | Phaser、Colyseus、Terrarium 领域名词与网络调用 |
 | `audio-system` | Web Audio 生命周期、bus、淡入淡出、cue 调度 | 生态规则、网络连接、房间状态、React 组件依赖 |
 
 所有 workspace package 只通过公开 `exports` 入口导入；禁止跨包 `src/**` 深层导入。依赖图必须由 lint/边界测试验证且无环。
+
+`apps/web` 必须使用 `@terrarium/game-protocol/client`，不能从协议根入口拉入 concrete Schema。`apps/server` 使用根入口创建 Schema/StateView；因此 Colyseus 的 legacy TypeScript decorator override 仍只存在于 `game-protocol` 与 `apps/server`。
 
 ## 5. 核心运行边界
 

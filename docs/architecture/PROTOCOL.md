@@ -51,6 +51,7 @@ type CreateExperimentRequest = {
 
 type CreateExperimentResponse = {
   experimentId: string;
+  seatId: SeatId;
   inviteCode: string;
   inviteUrl: string;
   seatReservation: SeatReservationV1;
@@ -73,12 +74,15 @@ type JoinExperimentRequest = {
 
 type JoinExperimentResponse = {
   experimentId: string;
+  seatId: SeatId;
   seatReservation: SeatReservationV1;
   reservationExpiresAt: string;
 };
 ```
 
 invite code 经 rate limit 后映射内部 room ID，server 用 `reserveSeatFor`。API 不返回 room listing，invite code 也不写入 room metadata 的公开字段。
+
+两个成功响应中的 `seatId` 都由 server 签发。web 只用它从同步 participant map 选择本地 `mySession`；不得从 `sessionId`、participant 顺序或“创建者/加入者”身份猜 seat。服务端授权仍以 reservation 时写入的可信 `client.userData` 为准，不能信任客户端回传的 `seatId`。
 
 ### 2.3 Health
 
@@ -454,7 +458,9 @@ type ProtocolErrorCode =
 
 ## 12. 渲染适配契约
 
-`apps/web` 把 wire schema 转为以下只读 snapshot，React/Phaser 都不能持有 mutable Schema 实例：
+`apps/web` 只能从 `@terrarium/game-protocol/client` 导入协议。这个 client-safe 入口提供只读 `TerrariumRoomStateProjection`，但不加载 concrete Colyseus Schema 或 decorators；根入口仅供 server 和 schema tests。这样 legacy decorator 配置仍只局部存在于 `game-protocol` 与 `apps/server`。
+
+web 把 wire schema 转为以下只读 snapshot，React/Phaser 都不能持有 mutable Schema 实例：
 
 ```ts
 type ClientProjection = Readonly<{
