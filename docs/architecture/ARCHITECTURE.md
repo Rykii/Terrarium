@@ -246,7 +246,8 @@ Colyseus 0.17 `onDrop` 调用 `allowReconnection(client, 120)`；客户端自动
 - React 通过 `useSyncExternalStore` 订阅 projection，负责 Landing、Create/Join、Notebook、Study、Settings、报告、dialog 和 overlay。
 - Phaser 在 React mount 后由一个容器 adapter 创建一次 `Phaser.Game`，unmount 时销毁；Scene 只订阅 `GameSessionClient` 和本地 `PlaybackDirector`。
 - Phaser 管理 hex、organism sprite、camera、weather、particles 和 world hit testing；React 不为 organism 创建组件。
-- server projection 是目标状态；`PlaybackDirector` 根据 `playback.events` 生成可取消动画。动画结束不改变生态状态，只发送 `watch.complete`。
+- server projection 是目标状态；每个公开 cell 携带 7x7 网格坐标，每个可见实体组携带跨投影稳定的 `groupId`。Phaser 以这两者做 reconciliation，不能从 map 顺序推断位置，也不能用 `contentId` 代替实例身份。
+- `PlaybackDirector` 根据 `playback.events` 中的 actor/target `groupId` 生成可取消动画。动画结束不改变生态状态，只发送 `watch.complete`。
 - Phaser 的 hover/select/camera 是本地瞬时状态；干预 preview 由客户端 adapter 构造，确认后才发命令。
 - `audio-system` 只接收 `AudioCue`（如 `AMBIENCE_RAIN_START`、`FROG_ACTIVITY_HINT`），由 web mapper 从公开/本角色可见事件映射；音频不得成为绕过私有投影的信息侧信道。
 

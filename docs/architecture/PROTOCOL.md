@@ -134,6 +134,7 @@ class TerrariumRoomState extends Schema {
   pendingInterventions: MapSchema<InterventionProjectionSchema>;
   notebook: NotebookProjectionSchema;
   playback: PlaybackProjectionSchema;
+  outcome: OutcomeProjectionSchema;
   environmentalPrivate: EnvironmentalPrivateProjectionSchema; // @view(1)
   biologicalPrivate: BiologicalPrivateProjectionSchema;       // @view(2)
 }
@@ -171,6 +172,14 @@ type StudyProjection = {
     year: number;
     locatorUrl?: string;
   }>;
+  interventionCatalog: ReadonlyMap<string, {
+    typeId: InterventionTypeId;
+    role: ObserverRole;
+    target: "CELL" | "ENTITY_GROUP" | "WORLD";
+    capacityCost: number;
+    playerText: string;
+    eligibleTargetIds: readonly string[];
+  }>;
 };
 ```
 
@@ -180,10 +189,11 @@ type StudyProjection = {
 type PublicWorldProjection = {
   worldRevision: number;
   cells: ReadonlyMap<CellId, {
+    coordinate: { column: number; row: number }; // zero-based 7x7 grid, each axis 0..6
     terrain: "SHALLOW_WATER" | "MUD" | "RICE" | "BANK" | "DITCH" | "VEGETATION";
     wetnessBand: "DRY" | "DAMP" | "WET" | "FLOODED";
     lightBand: "SHADED" | "MIXED" | "BRIGHT";
-    visibleEntityGroups: readonly VisibleEntityGroup[];
+    visibleEntityGroups: readonly { groupId: string; contentId: string }[];
     publicCues: readonly string[];
   }>;
   weather: "CLEAR" | "CLOUDY" | "RAIN";
@@ -467,11 +477,16 @@ type ClientProjection = Readonly<{
   revision: number;
   phase: RoomPhase;
   peerPresence: PeerPresence;
+  day: number;
+  study: Readonly<StudyProjection>;
+  participants: ReadonlyMap<string, Readonly<PlayerSessionProjection>>;
   publicWorld: ImmutablePublicWorld;
+  pendingInterventions: ReadonlyMap<string, Readonly<InterventionProjection>>;
   mySession: Readonly<PlayerSessionProjection>;
   myPrivateReport?: Readonly<EnvironmentalPrivateProjection | BiologicalPrivateProjection>;
   notebook: Readonly<NotebookProjection>;
   playback: Readonly<PlaybackProjection>;
+  outcome: Readonly<OutcomeProjection>;
 }>;
 
 interface GameSessionClient {
@@ -480,5 +495,7 @@ interface GameSessionClient {
   send<T>(type: ClientMessageType, command: CommandEnvelope<T>): Promise<CommandResult>;
 }
 ```
+
+`outcome.status` 在非终局恒为 `NONE`，且 `phase === "COMPLETED"` 当且仅当 `outcome.status === "FINAL"`；终局解释通过 `reasonIds`、`abstractionIds` 和 `sourceIds` 追溯。playback 的 actor/target 优先引用稳定 `groupId`，content ID 只描述类型，不能承担实例身份。
 
 Phaser 只消费 `publicWorld` 与 `playback`；专业 report 由 React 展示。若某个私有 cue 必须在生态箱上表现，web projection mapper 显式产生本角色 `LocalVisualCue`，不得让 Phaser 读取完整 private schema。
