@@ -369,7 +369,12 @@ function compilerFixture(): GameContentCompilerInput {
                 reasonIds: ['reason.study01.period-complete'],
               },
             ],
-            observationTemplateIds: ['observation.study01.guild-trend'],
+            observationTemplateIds: [
+              'observation.study01.water-cell',
+              'observation.study01.day',
+              'observation.study01.guild-trend',
+              'observation.study01.water-average',
+            ],
             evidenceRuleIds: ['evidence-rule.study01.water-guild'],
           },
         },
@@ -380,7 +385,18 @@ function compilerFixture(): GameContentCompilerInput {
           value: {
             id: 'observation.study01.guild-trend',
             role: 'BIOLOGICAL',
-            trigger: { kind: 'ALWAYS' },
+            trigger: {
+              kind: 'COMPARE',
+              operator: 'GT',
+              left: {
+                kind: 'POPULATION',
+                contentId: 'organism.jp-paddy.chironomid-proxy',
+              },
+              right: {
+                kind: 'CONSTANT',
+                quantity: { value: 0, unit: 'population_milli' },
+              },
+            },
             salience: 500,
             cooldownDays: 1,
             signalId: 'signal.study01.guild-trend',
@@ -388,6 +404,80 @@ function compilerFixture(): GameContentCompilerInput {
               qualitativeText: '水田摇蚊功能群的活动正在变化。',
               trend: 'RISING',
               precision: 'QUALITATIVE',
+            },
+            publicClaimIds: ['claim.science.midge-paddy-functional-group'],
+          },
+        },
+        {
+          file: 'content/observations/day.json',
+          value: {
+            id: 'observation.study01.day',
+            role: 'ENVIRONMENTAL',
+            trigger: {
+              kind: 'COMPARE',
+              operator: 'GTE',
+              left: { kind: 'DAY' },
+              right: { kind: 'CONSTANT', quantity: { value: 2, unit: 'day' } },
+            },
+            salience: 100,
+            cooldownDays: 1,
+            signalId: 'signal.study01.day',
+            presentation: {
+              qualitativeText: '观察期正在推进。',
+              trend: 'RISING',
+              precision: 'MEASURED',
+            },
+            publicClaimIds: ['claim.science.midge-paddy-functional-group'],
+          },
+        },
+        {
+          file: 'content/observations/water-average.json',
+          value: {
+            id: 'observation.study01.water-average',
+            role: 'ENVIRONMENTAL',
+            trigger: {
+              kind: 'COMPARE',
+              operator: 'GT',
+              left: {
+                kind: 'ENVIRONMENT',
+                variableId: 'environment.study01.water',
+                scope: 'WORLD_AVERAGE',
+              },
+              right: { kind: 'CONSTANT', quantity: { value: 0, unit: 'ratio' } },
+            },
+            salience: 200,
+            cooldownDays: 1,
+            signalId: 'signal.study01.water-average',
+            presentation: {
+              qualitativeText: '水田平均水位高于最低值。',
+              trend: 'STABLE',
+              precision: 'BANDED',
+            },
+            publicClaimIds: ['claim.science.midge-paddy-functional-group'],
+          },
+        },
+        {
+          file: 'content/observations/water-cell.json',
+          value: {
+            id: 'observation.study01.water-cell',
+            role: 'ENVIRONMENTAL',
+            trigger: {
+              kind: 'COMPARE',
+              operator: 'GT',
+              left: {
+                kind: 'ENVIRONMENT',
+                variableId: 'environment.study01.water',
+                scope: 'TARGET_CELL',
+              },
+              right: { kind: 'CONSTANT', quantity: { value: 0, unit: 'ratio' } },
+            },
+            salience: 300,
+            cooldownDays: 1,
+            signalId: 'signal.study01.water-cell',
+            presentation: {
+              qualitativeText: '该样方有可观测水位。',
+              trend: 'STABLE',
+              precision: 'BANDED',
             },
             publicClaimIds: ['claim.science.midge-paddy-functional-group'],
           },
@@ -463,6 +553,7 @@ describe('game content compiler', () => {
       sources: {
         ...original.sources,
         entities: [...original.sources.entities].reverse(),
+        observations: [...original.sources.observations].reverse(),
       },
     };
     const second = compileGameContent(reordered);
@@ -496,6 +587,82 @@ describe('game content compiler', () => {
     const simulationContent =
       first.bundle.runtime.studies['study.jp-paddy.living-paddy']?.simulationContent;
     expect(simulationContent?.contentHash).toBe(first.contentHash);
+    expect(simulationContent?.observations).toEqual([
+      {
+        observationId: 'observation.study01.day',
+        role: 'ENVIRONMENTAL',
+        signalId: 'signal.study01.day',
+        trigger: {
+          kind: 'COMPARE',
+          operator: 'GTE',
+          left: { kind: 'DAY' },
+          right: {
+            kind: 'CONSTANT',
+            quantity: { value: 2_000, scale: 1_000, unit: 'day' },
+          },
+        },
+        cooldownDays: 1,
+      },
+      {
+        observationId: 'observation.study01.guild-trend',
+        role: 'BIOLOGICAL',
+        signalId: 'signal.study01.guild-trend',
+        trigger: {
+          kind: 'COMPARE',
+          operator: 'GT',
+          left: {
+            kind: 'POPULATION',
+            contentId: 'organism.jp-paddy.chironomid-proxy',
+          },
+          right: {
+            kind: 'CONSTANT',
+            quantity: { value: 0, scale: 1_000, unit: 'population_milli' },
+          },
+        },
+        cooldownDays: 1,
+      },
+      {
+        observationId: 'observation.study01.water-average',
+        role: 'ENVIRONMENTAL',
+        signalId: 'signal.study01.water-average',
+        trigger: {
+          kind: 'COMPARE',
+          operator: 'GT',
+          left: {
+            kind: 'ENVIRONMENT',
+            variableId: 'environment.study01.water',
+            scope: 'WORLD_AVERAGE',
+          },
+          right: {
+            kind: 'CONSTANT',
+            quantity: { value: 0, scale: 1_000, unit: 'ratio' },
+          },
+        },
+        cooldownDays: 1,
+      },
+      {
+        observationId: 'observation.study01.water-cell',
+        role: 'ENVIRONMENTAL',
+        signalId: 'signal.study01.water-cell',
+        trigger: {
+          kind: 'COMPARE',
+          operator: 'GT',
+          left: {
+            kind: 'ENVIRONMENT',
+            variableId: 'environment.study01.water',
+            scope: 'EACH_CELL',
+          },
+          right: {
+            kind: 'CONSTANT',
+            quantity: { value: 0, scale: 1_000, unit: 'ratio' },
+          },
+        },
+        cooldownDays: 1,
+      },
+    ]);
+    expect(JSON.stringify(simulationContent?.observations)).not.toMatch(
+      /presentation|salience|publicClaimIds/,
+    );
     expect(
       simulationContent?.interventions.find(
         ({ interventionTypeId }) => interventionTypeId === 'intervention.biological.place-refuge',
@@ -554,6 +721,59 @@ describe('game content compiler', () => {
         parameters: [],
       },
     ]);
+    const firstCandidates = resolved.events.filter(
+      (event) => event.kind === 'OBSERVATION_CANDIDATE',
+    );
+    expect(firstCandidates).toHaveLength(52);
+    expect(
+      firstCandidates.find(({ payload }) => payload.signalId === 'signal.study01.day'),
+    ).toEqual(
+      expect.objectContaining({
+        payload: { role: 'ENVIRONMENTAL', signalId: 'signal.study01.day' },
+      }),
+    );
+    expect(
+      firstCandidates.find(({ payload }) => payload.signalId === 'signal.study01.guild-trend'),
+    ).toEqual(
+      expect.objectContaining({
+        payload: {
+          role: 'BIOLOGICAL',
+          signalId: 'signal.study01.guild-trend',
+          subjectId: 'organism.jp-paddy.chironomid-proxy',
+        },
+      }),
+    );
+    expect(
+      firstCandidates.find(({ payload }) => payload.signalId === 'signal.study01.water-average'),
+    ).toEqual(
+      expect.objectContaining({
+        payload: {
+          role: 'ENVIRONMENTAL',
+          signalId: 'signal.study01.water-average',
+          subjectId: 'environment.study01.water',
+        },
+      }),
+    );
+    const cellCandidates = firstCandidates.filter(
+      ({ payload }) => payload.signalId === 'signal.study01.water-cell',
+    );
+    expect(cellCandidates).toHaveLength(49);
+    expect(cellCandidates[0]).toEqual(
+      expect.objectContaining({
+        payload: {
+          role: 'ENVIRONMENTAL',
+          signalId: 'signal.study01.water-cell',
+          subjectId: 'environment.study01.water',
+          cellId: 'cell.study01.c0-r0',
+        },
+      }),
+    );
+    const dayTwo = resolveDay(resolved.state, []);
+    expect(dayTwo.events.filter((event) => event.kind === 'OBSERVATION_CANDIDATE')).toHaveLength(0);
+    const dayThree = resolveDay(dayTwo.state, []);
+    expect(dayThree.events.filter((event) => event.kind === 'OBSERVATION_CANDIDATE')).toHaveLength(
+      52,
+    );
     expect(
       resolved.state.populations.find(({ groupId }) => groupId === 'group.study01.chironomid')
         ?.cellId,
@@ -831,6 +1051,55 @@ describe('game content compiler', () => {
           (candidate) => candidate.id === 'claim.science.midge-paddy-functional-group',
         )!;
         claim.confidence = 'LOW';
+      },
+    },
+    {
+      name: 'observation population outside its Study roster',
+      code: 'REFERENCE_MISSING' as const,
+      mutate(input: GameContentCompilerInput) {
+        const entity = input.sources.entities[0];
+        if (entity === undefined) throw new Error('Missing entity fixture.');
+        (input.sources.entities as AuthoredContentSource[]).push({
+          file: 'content/entities/unused.json',
+          value: {
+            ...(structuredClone(entity.value) as Record<string, unknown>),
+            contentId: 'organism.jp-paddy.unused',
+            rosterSlotId: 'slot.jp-paddy.unused',
+          },
+        });
+        const observation = mutableSourceValue(input, 'observations');
+        const trigger = observation.trigger as Record<string, unknown>;
+        const left = trigger.left as Record<string, unknown>;
+        left.contentId = 'organism.jp-paddy.unused';
+      },
+    },
+    {
+      name: 'observation environment missing from its Study',
+      code: 'REFERENCE_MISSING' as const,
+      mutate(input: GameContentCompilerInput) {
+        const observation = mutableSourceValue(input, 'observations', 3);
+        const trigger = observation.trigger as Record<string, unknown>;
+        const left = trigger.left as Record<string, unknown>;
+        left.variableId = 'environment.study01.missing';
+      },
+    },
+    {
+      name: 'observation constant with a non-core probability unit',
+      code: 'UNIT_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        const observation = mutableSourceValue(input, 'observations', 1);
+        const trigger = observation.trigger as Record<string, unknown>;
+        const right = trigger.right as Record<string, unknown>;
+        right.quantity = { value: 0.5, unit: 'probability' };
+      },
+    },
+    {
+      name: 'Study with a missing observation template',
+      code: 'REFERENCE_MISSING' as const,
+      mutate(input: GameContentCompilerInput) {
+        const study = mutableSourceValue(input, 'studies');
+        const observationTemplateIds = study.observationTemplateIds as string[];
+        study.observationTemplateIds = [...observationTemplateIds, 'observation.study01.missing'];
       },
     },
     {

@@ -1299,17 +1299,88 @@ function validateStudy(
       diagnostics,
     ),
   );
-  study.observationTemplateIds.forEach((observationId, observationIndex) =>
-    requireReference(
-      index.observations,
-      observationId,
-      entry.file,
-      `$.observationTemplateIds[${observationIndex}]`,
-      `Study ${study.id}`,
+  study.observationTemplateIds.forEach((observationId, observationIndex) => {
+    const observation = index.observations.get(observationId);
+    if (
+      !requireReference(
+        index.observations,
+        observationId,
+        entry.file,
+        `$.observationTemplateIds[${observationIndex}]`,
+        `Study ${study.id}`,
+        diagnostics,
+      ) ||
+      observation === undefined
+    ) {
+      return;
+    }
+    validateStudyObservation(
+      observation,
+      study.id,
+      index,
+      variableById,
+      rosterByEntityId,
       diagnostics,
-    ),
-  );
+    );
+  });
   validateStudyEvidenceRules(entry, index, diagnostics);
+}
+
+function validateStudyObservation(
+  observationEntry: ParsedGameContent['observations'][number],
+  studyId: string,
+  index: ValidationIndex,
+  environmentVariables: ReadonlyMap<string, unknown>,
+  rosterEntities: ReadonlyMap<string, unknown>,
+  diagnostics: ContentDiagnostic[],
+): void {
+  const observation = observationEntry.value;
+  if (observation.trigger.kind === 'ALWAYS') return;
+  for (const [side, scalar] of [
+    ['left', observation.trigger.left],
+    ['right', observation.trigger.right],
+  ] as const) {
+    const jsonPath = `$.trigger.${side}`;
+    switch (scalar.kind) {
+      case 'CONSTANT':
+        if (scalar.quantity.unit === 'probability') {
+          addDiagnostic(diagnostics, {
+            code: 'UNIT_INVALID',
+            file: observationEntry.file,
+            jsonPath: `${jsonPath}.quantity.unit`,
+            message: `Observation ${observation.id} constants must use a core fixed-point unit.`,
+          });
+        }
+        break;
+      case 'ENVIRONMENT':
+        if (
+          index.environmentVariables.has(scalar.variableId) &&
+          !environmentVariables.has(scalar.variableId)
+        ) {
+          addDiagnostic(diagnostics, {
+            code: 'REFERENCE_MISSING',
+            file: observationEntry.file,
+            jsonPath: `${jsonPath}.variableId`,
+            referencedId: scalar.variableId,
+            message: `Observation ${observation.id} environment ${scalar.variableId} is not defined by Study ${studyId}.`,
+          });
+        }
+        break;
+      case 'POPULATION':
+        if (index.entities.has(scalar.contentId) && !rosterEntities.has(scalar.contentId)) {
+          addDiagnostic(diagnostics, {
+            code: 'REFERENCE_MISSING',
+            file: observationEntry.file,
+            jsonPath: `${jsonPath}.contentId`,
+            referencedId: scalar.contentId,
+            message: `Observation ${observation.id} population ${scalar.contentId} is not in Study ${studyId}'s roster.`,
+          });
+        }
+        break;
+      case 'DAY':
+        break;
+    }
+  }
 }
 
 function validateStudyEvidenceRules(

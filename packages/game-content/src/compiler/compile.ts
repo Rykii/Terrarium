@@ -4,6 +4,9 @@ import {
   type FixedPoint,
   type InitialWorld,
   type InterventionEffectDefinition,
+  type ObservationDefinition,
+  type ObservationScalar,
+  type ObservationTrigger,
   type Sha256Hash,
   type SimulationContent,
   type SimulationInterventionDefinition,
@@ -32,6 +35,7 @@ import type {
   PlayerOrganismContent,
   RuntimeInteractionDefinition,
   RuntimeModelEffect,
+  RuntimeObservationTemplate,
   RuntimeOrganismDefinition,
   RuntimeQuantity,
   RuntimeScalarExpression,
@@ -82,6 +86,49 @@ function compileTrigger(trigger: TriggerExpression): RuntimeTriggerExpression {
         right: compileScalar(trigger.right),
       };
   }
+}
+
+function compileObservationScalar(expression: RuntimeScalarExpression): ObservationScalar {
+  switch (expression.kind) {
+    case 'CONSTANT':
+      return {
+        kind: 'CONSTANT',
+        quantity: asCoreFixedPoint(expression.quantity),
+      };
+    case 'ENVIRONMENT':
+      return {
+        kind: 'ENVIRONMENT',
+        variableId: expression.variableId,
+        scope: expression.scope === 'TARGET_CELL' ? 'EACH_CELL' : 'WORLD_AVERAGE',
+      };
+    case 'POPULATION':
+    case 'DAY':
+      return { ...expression };
+  }
+}
+
+function compileObservationTrigger(trigger: RuntimeTriggerExpression): ObservationTrigger {
+  switch (trigger.kind) {
+    case 'ALWAYS':
+      return { kind: 'ALWAYS' };
+    case 'COMPARE':
+      return {
+        kind: 'COMPARE',
+        operator: trigger.operator,
+        left: compileObservationScalar(trigger.left),
+        right: compileObservationScalar(trigger.right),
+      };
+  }
+}
+
+function compileCoreObservation(observation: RuntimeObservationTemplate): ObservationDefinition {
+  return {
+    observationId: observation.id,
+    role: observation.role,
+    signalId: observation.signalId,
+    trigger: compileObservationTrigger(observation.trigger),
+    cooldownDays: observation.cooldownDays,
+  };
 }
 
 function compileEffect(effect: ModelEffect): InterventionEffectDefinition {
@@ -200,6 +247,7 @@ function compileCoreFixedPoint(quantity: AuthoredQuantity): FixedPoint {
 
 function compileSimulationContent(
   study: StudyDefinition,
+  observations: ReadonlyMap<string, RuntimeObservationTemplate>,
   contentHash: Sha256Hash,
 ): SimulationContent {
   return {
@@ -250,6 +298,11 @@ function compileSimulationContent(
     interventions: sortedBy(study.interventions, (intervention) => intervention.id).map(
       compileSimulationIntervention,
     ),
+    observations: study.observationTemplateIds
+      .map((id) => observations.get(id))
+      .filter((observation): observation is RuntimeObservationTemplate => observation !== undefined)
+      .map(compileCoreObservation)
+      .sort((left, right) => compareText(left.observationId, right.observationId)),
   };
 }
 
@@ -278,7 +331,7 @@ function compileInitialWorld(study: StudyDefinition): InitialWorld {
   };
 }
 
-function compileObservation(observation: ObservationTemplate) {
+function compileObservation(observation: ObservationTemplate): RuntimeObservationTemplate {
   return {
     id: observation.id,
     role: observation.role,
@@ -295,14 +348,19 @@ function compileStudies(
   data: ParsedGameContent,
   contentHash: Sha256Hash,
 ): Readonly<Record<string, RuntimeStudyDefinition>> {
-  const observations = new Map(data.observations.map((entry) => [entry.value.id, entry.value]));
+  const observations = new Map(
+    data.observations.map((entry) => {
+      const observation = compileObservation(entry.value);
+      return [observation.id, observation] as const;
+    }),
+  );
   const evidenceRules = new Map(data.evidenceRules.map((entry) => [entry.value.id, entry.value]));
   return sortedRecord(
     data.studies.map(({ value: study }) => [
       study.id,
       {
         id: study.id,
-        simulationContent: compileSimulationContent(study, contentHash),
+        simulationContent: compileSimulationContent(study, observations, contentHash),
         initialWorld: compileInitialWorld(study),
         interventions: sortedBy(study.interventions, (intervention) => intervention.id).map(
           (intervention) => ({
@@ -337,8 +395,9 @@ function compileStudies(
           })),
         observationTemplates: study.observationTemplateIds
           .map((id) => observations.get(id))
-          .filter((observation): observation is ObservationTemplate => observation !== undefined)
-          .map(compileObservation)
+          .filter(
+            (observation): observation is RuntimeObservationTemplate => observation !== undefined,
+          )
           .sort((left, right) => compareText(left.id, right.id)),
         evidenceRules: study.evidenceRuleIds
           .map((id) => evidenceRules.get(id))
@@ -556,6 +615,7 @@ function hashPayload(bundle: CompiledContentBundle) {
               environmentProgressions: study.simulationContent.environmentProgressions,
               populationProgressions: study.simulationContent.populationProgressions,
               interventions: study.simulationContent.interventions,
+              observations: study.simulationContent.observations,
             },
           },
         ]),

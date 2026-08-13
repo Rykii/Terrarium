@@ -66,7 +66,7 @@ export function compileQuantity(
 }
 
 export function asCoreFixedPoint(quantity: RuntimeQuantity): FixedPoint {
-  if (quantity.scale !== 1_000 || quantity.unit === 'day' || quantity.unit === 'probability') {
+  if (quantity.scale !== 1_000 || quantity.unit === 'probability') {
     throw new Error(`Quantity ${quantity.unit}/${quantity.scale} is not a core FixedPoint.`);
   }
   return { value: quantity.value, scale: 1_000, unit: quantity.unit };

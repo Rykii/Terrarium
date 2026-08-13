@@ -105,12 +105,12 @@ export interface RuntimeInteractionDefinition {
 }
 
 export interface RuntimeObservationTemplate {
-  readonly id: string;
+  readonly id: ObservationTemplate['id'];
   readonly role: ObservationTemplate['role'];
   readonly trigger: RuntimeTriggerExpression;
   readonly salience: number;
   readonly cooldownDays: number;
-  readonly signalId: string;
+  readonly signalId: ObservationTemplate['signalId'];
   readonly presentation: ObservationTemplate['presentation'];
   readonly publicClaimIds: readonly string[];
 }
