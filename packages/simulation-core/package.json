@@ -1,0 +1,16 @@
+{
+  "name": "@terrarium/simulation-core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.3.0",
+    "pure-rand": "8.4.2"
+  }
+}

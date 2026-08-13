@@ -1,0 +1,16 @@
+{
+  "name": "@terrarium/game-protocol",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@colyseus/schema": "4.0.30",
+    "zod": "4.4.3"
+  }
+}

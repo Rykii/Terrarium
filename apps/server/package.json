@@ -1,0 +1,26 @@
+{
+  "name": "@terrarium/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@colyseus/core": "0.17.50",
+    "@colyseus/schema": "4.0.30",
+    "@colyseus/ws-transport": "0.17.13",
+    "@terrarium/game-content": "workspace:*",
+    "@terrarium/game-protocol": "workspace:*",
+    "@terrarium/simulation-core": "workspace:*",
+    "express": "5.2.1",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "24.13.3"
+  }
+}

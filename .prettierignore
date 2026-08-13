@@ -1,0 +1,6 @@
+coverage/
+dist/
+node_modules/
+pnpm-lock.yaml
+packages/game-content/src/types.ts
+packages/science-data/schema/types.ts

@@ -1,0 +1,11 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+allowBuilds:
+  msgpackr-extract: false
+
+disallowWorkspaceCycles: true
+engineStrict: true
+registry: 'https://registry.npmjs.org/'
+saveExact: true

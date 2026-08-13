@@ -1,0 +1,32 @@
+{
+  "name": "@terrarium/workspace",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.21.0",
+  "engines": {
+    "node": ">=24.0.0 <25.0.0",
+    "pnpm": ">=11.0.0 <12.0.0"
+  },
+  "scripts": {
+    "format": "prettier --write \"apps/**/package.json\" \"apps/**/*.{ts,tsx}\" \"packages/**/package.json\" \"packages/**/tsconfig.json\" \"packages/**/*.ts\" \"scripts/**/*.mjs\" \"*.{json,mjs,ts,yaml,yml}\"",
+    "format:check": "prettier --check \"apps/**/package.json\" \"apps/**/*.{ts,tsx}\" \"packages/**/package.json\" \"packages/**/tsconfig.json\" \"packages/**/*.ts\" \"scripts/**/*.mjs\" \"*.{json,mjs,ts,yaml,yml}\"",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "pnpm exec tsc --project tsconfig.json && pnpm --recursive --if-present run typecheck",
+    "test": "vitest run",
+    "validate:content": "node packages/science-data/validate.mjs",
+    "check:cycles": "node scripts/check-workspace-cycles.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.13.3",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.4",
+    "eslint": "10.8.1",
+    "prettier": "3.9.6",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.67.0",
+    "vite": "8.2.1",
+    "vitest": "4.1.10"
+  }
+}
