@@ -21,3 +21,14 @@ node packages/science-data/validate.mjs
 ```
 
 The validator checks JSON readability, canonical IDs/enums, complete source/claim references, all five candidate-taxon Gates plus the functional-group Gate, the exact Study 01 five-slot manifest and product constants, proxy allowlisting, player-fact leakage, deprecated tokens, and product links into `docs/science`. It deliberately does not make network requests; source freshness is a review workflow recorded by `reviewedAt`.
+
+## Runtime API
+
+The public package entry point exports strict Zod 4 schemas and typed compiler helpers:
+
+- `parseScienceDataStructure(input)` checks authored document shapes and returns schema diagnostics.
+- `validateScienceDataForRuntimeCompilation(input)` checks shapes, cross-file references and the recorded Gate policy without throwing for ordinary content errors.
+- `validateScienceDataReferences(data)` validates already-parsed documents and returns diagnostics sorted by `file`, `jsonPath`, `code`, referenced ID and message.
+- `projectScienceSubjectForPlayer(data, subjectId, policy)` creates a structural player-safe projection. `HOLD + PUBLIC_FUNCTIONAL_GROUP` subjects require both their `proxyPolicy` and a consuming-content allowlist.
+
+Successful machine validation means only that content is structurally compilable under its recorded decision. It does **not** perform, approve or replace the human Science Gate review.
