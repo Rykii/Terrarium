@@ -76,7 +76,7 @@ export const interventionDefinitionSchema = z.strictObject({
   id: interventionTypeIdSchema,
   role: z.enum(['ENVIRONMENTAL', 'BIOLOGICAL']),
   target: z.enum(['WORLD', 'HEX', 'ORGANISM_GROUP']),
-  capacityCost: safeIntegerSchema.min(1),
+  capacityCost: safeIntegerSchema.min(0),
   parameters: z.array(
     z.strictObject({
       id: parameterIdSchema,
@@ -87,7 +87,7 @@ export const interventionDefinitionSchema = z.strictObject({
     }),
   ),
   validationRule: triggerExpressionSchema,
-  modelEffects: z.array(modelEffectSchema).min(1),
+  modelEffects: z.array(modelEffectSchema),
   playerText: nonEmptyStringSchema,
 });
 

@@ -260,6 +260,26 @@ function compilerFixture(): GameContentCompilerInput {
                 ],
                 playerText: 'Retain shallow water in one hex.',
               },
+              {
+                id: 'intervention.environment.no-intervention',
+                role: 'ENVIRONMENTAL',
+                target: 'WORLD',
+                capacityCost: 0,
+                parameters: [],
+                validationRule: { kind: 'ALWAYS' },
+                modelEffects: [],
+                playerText: 'Leave environmental conditions unchanged today.',
+              },
+              {
+                id: 'intervention.biological.no-intervention',
+                role: 'BIOLOGICAL',
+                target: 'WORLD',
+                capacityCost: 0,
+                parameters: [],
+                validationRule: { kind: 'ALWAYS' },
+                modelEffects: [],
+                playerText: 'Leave biological conditions unchanged today.',
+              },
             ],
             constraints: [],
             outcomeRules: [
@@ -347,6 +367,14 @@ function expectFailureCode(input: GameContentCompilerInput, code: ContentDiagnos
   expect(result.diagnostics.some((diagnostic) => diagnostic.code === code)).toBe(true);
 }
 
+function mutableIntervention(input: GameContentCompilerInput, id: string): Record<string, unknown> {
+  const study = mutableSourceValue(input, 'studies');
+  const interventions = study.interventions as Record<string, unknown>[];
+  const intervention = interventions.find((candidate) => candidate.id === id);
+  if (intervention === undefined) throw new Error(`Missing fixture intervention ${id}.`);
+  return intervention;
+}
+
 describe('game content compiler', () => {
   it('produces identical canonical UTF-8 bytes and hash for semantically identical input', () => {
     const first = compileGameContent(compilerFixture());
@@ -370,6 +398,23 @@ describe('game content compiler', () => {
     expect(first.bundle.manifest.contentHash).toBe(first.contentHash);
     expect(JSON.stringify(first.bundle.runtime)).not.toContain('intervention-type.');
     expect(JSON.stringify(first.bundle.player)).not.toContain('intervention-type.');
+    for (const id of [
+      'intervention.environment.no-intervention',
+      'intervention.biological.no-intervention',
+    ]) {
+      expect(
+        first.bundle.runtime.studies['study.jp-paddy.living-paddy']?.interventions.find(
+          (intervention) => intervention.id === id,
+        ),
+      ).toMatchObject({
+        id,
+        target: 'WORLD',
+        capacityCost: 0,
+        parameters: [],
+        validationRule: { kind: 'ALWAYS' },
+        modelEffects: [],
+      });
+    }
     expect(
       first.bundle.runtime.studies['study.jp-paddy.living-paddy']?.simulationContent.contentHash,
     ).toBe(first.contentHash);
@@ -423,6 +468,41 @@ describe('game content compiler', () => {
         const study = mutableSourceValue(input, 'studies');
         const interventions = study.interventions as Record<string, unknown>[];
         interventions[0]!.id = 'intervention-type.study01.retain-water';
+      },
+    },
+    {
+      name: 'non-no-op intervention with zero capacity cost',
+      code: 'SCHEMA_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        mutableIntervention(input, 'intervention.environment.irrigate-patch').capacityCost = 0;
+      },
+    },
+    {
+      name: 'non-no-op intervention without model effects',
+      code: 'SCHEMA_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        mutableIntervention(input, 'intervention.environment.irrigate-patch').modelEffects = [];
+      },
+    },
+    {
+      name: 'no-intervention with a capacity cost',
+      code: 'SCHEMA_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        mutableIntervention(input, 'intervention.environment.no-intervention').capacityCost = 1;
+      },
+    },
+    {
+      name: 'no-intervention with a model effect',
+      code: 'SCHEMA_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        mutableIntervention(input, 'intervention.biological.no-intervention').modelEffects = [
+          {
+            kind: 'CHANGE_POPULATION',
+            contentId: 'organism.jp-paddy.chironomid-proxy',
+            target: 'ALL_GROUPS',
+            delta: { value: 0.1, unit: 'population_milli' },
+          },
+        ];
       },
     },
     {

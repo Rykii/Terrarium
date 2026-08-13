@@ -968,6 +968,61 @@ function validateStudy(
         message: `${intervention.role} intervention IDs must use the intervention.${expectedScope}.* scope.`,
       });
     }
+    const isNoIntervention =
+      intervention.id === 'intervention.environment.no-intervention' ||
+      intervention.id === 'intervention.biological.no-intervention';
+    if (isNoIntervention) {
+      const invalidNoInterventionFields = [
+        [intervention.target !== 'WORLD', 'target', 'No-intervention target must be WORLD.'],
+        [
+          intervention.capacityCost !== 0,
+          'capacityCost',
+          'No-intervention capacityCost must be 0.',
+        ],
+        [
+          intervention.parameters.length !== 0,
+          'parameters',
+          'No-intervention parameters must be empty.',
+        ],
+        [
+          intervention.validationRule.kind !== 'ALWAYS',
+          'validationRule',
+          'No-intervention validationRule must be ALWAYS.',
+        ],
+        [
+          intervention.modelEffects.length !== 0,
+          'modelEffects',
+          'No-intervention modelEffects must be empty.',
+        ],
+      ] as const;
+      for (const [invalid, field, message] of invalidNoInterventionFields) {
+        if (invalid) {
+          addDiagnostic(diagnostics, {
+            code: 'SCHEMA_INVALID',
+            file: entry.file,
+            jsonPath: `$.interventions[${interventionIndex}].${field}`,
+            message,
+          });
+        }
+      }
+    } else {
+      if (intervention.capacityCost < 1) {
+        addDiagnostic(diagnostics, {
+          code: 'SCHEMA_INVALID',
+          file: entry.file,
+          jsonPath: `$.interventions[${interventionIndex}].capacityCost`,
+          message: 'Intervention capacityCost must be at least 1.',
+        });
+      }
+      if (intervention.modelEffects.length < 1) {
+        addDiagnostic(diagnostics, {
+          code: 'SCHEMA_INVALID',
+          file: entry.file,
+          jsonPath: `$.interventions[${interventionIndex}].modelEffects`,
+          message: 'Intervention modelEffects must not be empty.',
+        });
+      }
+    }
     validateTrigger(
       intervention.validationRule,
       entry.file,
