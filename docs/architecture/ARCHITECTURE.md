@@ -28,7 +28,7 @@
 | Language | TypeScript 6，ESM，strict | 开启 `strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`；官方建议新项目启用严格检查。[TypeScript strict](https://www.typescriptlang.org/tsconfig/strict) |
 | Workspace | pnpm workspace | 内部依赖一律 `workspace:*`，并启用禁止 workspace cycle；官方说明 `workspace:` 只解析本地包。[pnpm workspace](https://pnpm.io/workspaces) |
 | Web UI | React 19.2 + Vite | Phaser/网络适配器是外部 store；React 用 `useSyncExternalStore` 读取不可变快照。[React useSyncExternalStore](https://react.dev/reference/react/useSyncExternalStore) |
-| 2D renderer | Phaser 4.1 | 官方文档当前 API 标记 v4.1.0；Phaser 面向浏览器 2D、支持 WebGL/Canvas 和 TypeScript。[Phaser docs](https://docs.phaser.io/) |
+| 2D renderer | Phaser 4.2.1 | 锁定 npm 官方 registry 已发布并完成 frozen-lockfile 安装验证的稳定版；Phaser 面向浏览器 2D、支持 WebGL/Canvas 和 TypeScript。[Phaser releases](https://phaser.io/news/category/releases) |
 | Multiplayer | Colyseus 0.17 | 服务端 `colyseus`、客户端 `@colyseus/sdk`、schema 4.x；0.17 是当前文档系列。[0.17 migration](https://docs.colyseus.io/migrating/0.17) |
 | Runtime validation | Zod 4 | HTTP、命令和内容入口使用 Zod；Colyseus 0.17 的 `validate()` 直接接受 Zod schema。[Zod 4](https://zod.dev/packages/zod)、[Colyseus message validation](https://docs.colyseus.io/room#message-handling) |
 | Deterministic RNG | `@noble/hashes` + `pure-rand`，固定精确版本与算法 | SHA-256 从 master seed 与稳定 draw key 派生子 seed；`xoroshiro128plus` 提供无偏分布，不使用 `Math.random()`。[noble-hashes](https://github.com/paulmillr/noble-hashes)、[pure-rand](https://github.com/dubzzz/pure-rand) |
