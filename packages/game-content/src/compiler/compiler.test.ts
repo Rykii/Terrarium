@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { playableEntityDefinitionSchema } from '../schemas/index.js';
 import { compileGameContent } from './compile.js';
 import type { ContentDiagnosticCode } from './diagnostics.js';
-import type { GameContentCompilerInput } from './types.js';
+import type { AuthoredContentSource, GameContentCompilerInput } from './types.js';
 
 function readScienceJson(relativeUrl: string): unknown {
   return JSON.parse(readFileSync(new URL(relativeUrl, import.meta.url), 'utf8')) as unknown;
@@ -400,6 +400,7 @@ function compilerFixture(): GameContentCompilerInput {
             id: 'evidence-rule.study01.water-guild',
             hypothesisTag: 'water-supports-guild',
             signalIds: ['signal.study01.guild-trend'],
+            abstractionIds: ['abstraction.study01.water-guild'],
             outcome: 'SUPPORTED',
             minimumIndependentSignals: 1,
           },
@@ -528,6 +529,16 @@ describe('game content compiler', () => {
 
     const runtimeStudy = first.bundle.runtime.studies['study.jp-paddy.living-paddy'];
     if (runtimeStudy === undefined) throw new Error('Missing compiled Study.');
+    expect(runtimeStudy.evidenceRules).toEqual([
+      {
+        id: 'evidence-rule.study01.water-guild',
+        hypothesisTag: 'water-supports-guild',
+        signalIds: ['signal.study01.guild-trend'],
+        abstractionIds: ['abstraction.study01.water-guild'],
+        outcome: 'SUPPORTED',
+        minimumIndependentSignals: 1,
+      },
+    ]);
     const state = createSimulation(
       runtimeStudy.simulationContent,
       runtimeStudy.initialWorld,
@@ -559,6 +570,41 @@ describe('game content compiler', () => {
     const rule = interaction.rule as Record<string, unknown>;
     rule.trigger = 'population > 0';
     expectFailureCode(input, 'SCHEMA_INVALID');
+  });
+
+  it('sorts evidence rule abstraction IDs in runtime output', () => {
+    const input = compilerFixture();
+    const abstraction = input.sources.abstractions[0];
+    const interaction = input.sources.interactions[0];
+    if (abstraction === undefined || interaction === undefined) {
+      throw new Error('Missing traceable abstraction fixture sources.');
+    }
+    (input.sources.abstractions as AuthoredContentSource[]).push({
+      file: 'content/abstractions/secondary.json',
+      value: {
+        ...(structuredClone(abstraction.value) as Record<string, unknown>),
+        id: 'abstraction.study01.secondary',
+      },
+    });
+    (input.sources.interactions as AuthoredContentSource[]).push({
+      file: 'content/interactions/secondary.json',
+      value: {
+        ...(structuredClone(interaction.value) as Record<string, unknown>),
+        id: 'interaction.study01.secondary',
+        abstractionId: 'abstraction.study01.secondary',
+      },
+    });
+    mutableSourceValue(input, 'evidenceRules').abstractionIds = [
+      'abstraction.study01.water-guild',
+      'abstraction.study01.secondary',
+    ];
+
+    const result = compileGameContent(input);
+    if (!result.success) throw new Error(JSON.stringify(result.diagnostics));
+    expect(
+      result.bundle.runtime.studies['study.jp-paddy.living-paddy']?.evidenceRules[0]
+        ?.abstractionIds,
+    ).toEqual(['abstraction.study01.secondary', 'abstraction.study01.water-guild']);
   });
 
   it.each([
@@ -788,6 +834,62 @@ describe('game content compiler', () => {
       },
     },
     {
+      name: 'evidence rule without abstraction IDs',
+      code: 'SCHEMA_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        delete mutableSourceValue(input, 'evidenceRules').abstractionIds;
+      },
+    },
+    {
+      name: 'evidence rule with an empty abstraction list',
+      code: 'SCHEMA_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        mutableSourceValue(input, 'evidenceRules').abstractionIds = [];
+      },
+    },
+    {
+      name: 'evidence rule with duplicate abstractions',
+      code: 'SCHEMA_INVALID' as const,
+      mutate(input: GameContentCompilerInput) {
+        mutableSourceValue(input, 'evidenceRules').abstractionIds = [
+          'abstraction.study01.water-guild',
+          'abstraction.study01.water-guild',
+        ];
+      },
+    },
+    {
+      name: 'evidence rule with a missing abstraction',
+      code: 'REFERENCE_MISSING' as const,
+      mutate(input: GameContentCompilerInput) {
+        mutableSourceValue(input, 'evidenceRules').abstractionIds = ['abstraction.study01.missing'];
+      },
+    },
+    {
+      name: 'evidence rule abstraction unused by its Study roster interactions',
+      code: 'REFERENCE_KIND_MISMATCH' as const,
+      mutate(input: GameContentCompilerInput) {
+        const abstraction = input.sources.abstractions[0];
+        if (abstraction === undefined) throw new Error('Missing abstraction fixture.');
+        (input.sources.abstractions as AuthoredContentSource[]).push({
+          file: 'content/abstractions/unused.json',
+          value: {
+            ...(structuredClone(abstraction.value) as Record<string, unknown>),
+            id: 'abstraction.study01.unused',
+          },
+        });
+        mutableSourceValue(input, 'evidenceRules').abstractionIds = ['abstraction.study01.unused'];
+      },
+    },
+    {
+      name: 'evidence rule abstraction without a claim trace to its signal observations',
+      code: 'REFERENCE_KIND_MISMATCH' as const,
+      mutate(input: GameContentCompilerInput) {
+        mutableSourceValue(input, 'observations').publicClaimIds = [
+          'claim.science.rice-paddy-habitat',
+        ];
+      },
+    },
+    {
       name: 'interaction without abstraction',
       code: 'ABSTRACTION_MISSING' as const,
       mutate(input: GameContentCompilerInput) {
@@ -832,6 +934,7 @@ describe('game content compiler', () => {
     expect(
       first.diagnostics.map(({ file, jsonPath, code }) => `${file}|${jsonPath}|${code}`),
     ).toEqual([
+      'content/evidence/water-guild.json|$.abstractionIds[0]|REFERENCE_KIND_MISMATCH',
       'content/interactions/water-guild.json|$.abstractionId|ABSTRACTION_MISSING',
       'content/interactions/water-guild.json|$.evidenceClaimIds[0]|REFERENCE_KIND_MISMATCH',
       'content/interactions/water-guild.json|$.targetContentId|REFERENCE_MISSING',

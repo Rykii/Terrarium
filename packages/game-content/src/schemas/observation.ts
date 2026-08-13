@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { triggerExpressionSchema } from './expression.js';
 import {
+  abstractionIdSchema,
   claimIdSchema,
   evidenceRuleIdSchema,
   nonEmptyStringSchema,
@@ -30,6 +31,7 @@ export const evidenceRuleSchema = z.strictObject({
   id: evidenceRuleIdSchema,
   hypothesisTag: nonEmptyStringSchema,
   signalIds: uniqueArray(signalIdSchema, 1),
+  abstractionIds: uniqueArray(abstractionIdSchema, 1),
   outcome: z.enum([
     'INSUFFICIENT',
     'CONTRADICTED',

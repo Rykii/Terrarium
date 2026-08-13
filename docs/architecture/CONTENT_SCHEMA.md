@@ -380,6 +380,7 @@ type EvidenceRule = {
   id: EvidenceRuleId;
   hypothesisTag: string;
   signalIds: readonly string[];
+  abstractionIds: readonly AbstractionId[];
   outcome:
     | "INSUFFICIENT"
     | "CONTRADICTED"
@@ -389,6 +390,8 @@ type EvidenceRule = {
   minimumIndependentSignals: number;
 };
 ```
+
+`abstractionIds` 必填、非空且不得重复，compiler 在 runtime bundle 中按 ID 稳定排序。对于每个引用该 evidence rule 的 Study，每个 abstraction 必须由 actor 与 target 都在该 Study roster 中的 interaction 使用；同时，该 abstraction 的 `evidenceClaimIds` 必须至少有一项出现在该规则 signals 所对应的 Study observation templates 的 `publicClaimIds` 联集中。此 trace 规则不依赖 signal 或 claim 的偶然唯一性。
 
 不得产生 `CONFIRMED`。模板渲染变量来自 observation projection allowlist，不允许读取完整 state path。
 

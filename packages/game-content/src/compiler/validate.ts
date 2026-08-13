@@ -21,6 +21,7 @@ import type { LocatedDefinition, ParsedGameContent } from './types.js';
 interface ValidationIndex {
   readonly scienceData: ScienceDataDocuments;
   readonly entities: ReadonlyMap<string, ParsedGameContent['entities'][number]>;
+  readonly interactions: ReadonlyMap<string, ParsedGameContent['interactions'][number]>;
   readonly studies: ReadonlyMap<string, ParsedGameContent['studies'][number]>;
   readonly observations: ReadonlyMap<string, ParsedGameContent['observations'][number]>;
   readonly evidenceRules: ReadonlyMap<string, ParsedGameContent['evidenceRules'][number]>;
@@ -103,7 +104,13 @@ function buildIndex(data: ParsedGameContent, diagnostics: ContentDiagnostic[]): 
     'roster slot',
     diagnostics,
   );
-  indexUnique(data.interactions, (entry) => entry.value.id, '$.id', 'interaction', diagnostics);
+  const interactions = indexUnique(
+    data.interactions,
+    (entry) => entry.value.id,
+    '$.id',
+    'interaction',
+    diagnostics,
+  );
   const studies = indexUnique(
     data.studies,
     (entry) => entry.value.id,
@@ -159,6 +166,7 @@ function buildIndex(data: ParsedGameContent, diagnostics: ContentDiagnostic[]): 
   return {
     scienceData: data.scienceData,
     entities,
+    interactions,
     studies,
     observations,
     evidenceRules,
@@ -1301,16 +1309,74 @@ function validateStudy(
       diagnostics,
     ),
   );
-  study.evidenceRuleIds.forEach((evidenceRuleId, evidenceIndex) =>
-    requireReference(
-      index.evidenceRules,
-      evidenceRuleId,
-      entry.file,
-      `$.evidenceRuleIds[${evidenceIndex}]`,
-      `Study ${study.id}`,
-      diagnostics,
-    ),
+  validateStudyEvidenceRules(entry, index, diagnostics);
+}
+
+function validateStudyEvidenceRules(
+  studyEntry: ParsedGameContent['studies'][number],
+  index: ValidationIndex,
+  diagnostics: ContentDiagnostic[],
+): void {
+  const study = studyEntry.value;
+  const rosterContentIds = new Set(study.roster.map((record) => record.entityContentId));
+  const rosterInteractionAbstractionIds = new Set(
+    [...index.interactions.values()]
+      .filter(
+        ({ value }) =>
+          rosterContentIds.has(value.actorContentId) && rosterContentIds.has(value.targetContentId),
+      )
+      .map(({ value }) => value.abstractionId),
   );
+  const studyObservations = study.observationTemplateIds
+    .map((observationId) => index.observations.get(observationId)?.value)
+    .filter((observation) => observation !== undefined);
+
+  study.evidenceRuleIds.forEach((evidenceRuleId, evidenceRuleIndex) => {
+    const evidenceRuleEntry = index.evidenceRules.get(evidenceRuleId);
+    if (
+      !requireReference(
+        index.evidenceRules,
+        evidenceRuleId,
+        studyEntry.file,
+        `$.evidenceRuleIds[${evidenceRuleIndex}]`,
+        `Study ${study.id}`,
+        diagnostics,
+      ) ||
+      evidenceRuleEntry === undefined
+    ) {
+      return;
+    }
+
+    const ruleSignalIds = new Set(evidenceRuleEntry.value.signalIds);
+    const signalPublicClaimIds = new Set(
+      studyObservations
+        .filter((observation) => ruleSignalIds.has(observation.signalId))
+        .flatMap((observation) => observation.publicClaimIds),
+    );
+    evidenceRuleEntry.value.abstractionIds.forEach((abstractionId, abstractionIndex) => {
+      const abstraction = index.abstractions.get(abstractionId)?.value;
+      if (abstraction === undefined) return;
+      const jsonPath = `$.abstractionIds[${abstractionIndex}]`;
+      if (!rosterInteractionAbstractionIds.has(abstractionId)) {
+        addDiagnostic(diagnostics, {
+          code: 'REFERENCE_KIND_MISMATCH',
+          file: evidenceRuleEntry.file,
+          jsonPath,
+          referencedId: abstractionId,
+          message: `Evidence rule ${evidenceRuleId} abstraction ${abstractionId} is not used by an interaction between members of Study ${study.id}'s roster.`,
+        });
+      }
+      if (!abstraction.evidenceClaimIds.some((claimId) => signalPublicClaimIds.has(claimId))) {
+        addDiagnostic(diagnostics, {
+          code: 'REFERENCE_KIND_MISMATCH',
+          file: evidenceRuleEntry.file,
+          jsonPath,
+          referencedId: abstractionId,
+          message: `Evidence rule ${evidenceRuleId} abstraction ${abstractionId} has no evidence claim shared with its signal observations in Study ${study.id}.`,
+        });
+      }
+    });
+  });
 }
 
 function expectedInterventionTarget(
@@ -1388,6 +1454,16 @@ function validateObservationsAndEvidence(
         });
       }
     });
+    entry.value.abstractionIds.forEach((abstractionId, abstractionIndex) =>
+      requireReference(
+        index.abstractions,
+        abstractionId,
+        entry.file,
+        `$.abstractionIds[${abstractionIndex}]`,
+        `Evidence rule ${entry.value.id}`,
+        diagnostics,
+      ),
+    );
   }
 }
 

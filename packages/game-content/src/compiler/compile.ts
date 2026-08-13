@@ -343,7 +343,11 @@ function compileStudies(
         evidenceRules: study.evidenceRuleIds
           .map((id) => evidenceRules.get(id))
           .filter((rule): rule is EvidenceRule => rule !== undefined)
-          .map((rule) => ({ ...rule, signalIds: [...rule.signalIds].sort(compareText) }))
+          .map((rule) => ({
+            ...rule,
+            signalIds: [...rule.signalIds].sort(compareText),
+            abstractionIds: [...rule.abstractionIds].sort(compareText),
+          }))
           .sort((left, right) => compareText(left.id, right.id)),
       },
     ]),
